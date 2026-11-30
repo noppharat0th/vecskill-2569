@@ -1,9 +1,6 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-/* body{
-    background-color: aqua;
-} */
 
 :root,
 .light {
@@ -35,31 +32,24 @@ body {
     font-family: "font-line";
 }
 
-/* ===== class สั้นๆ ใช้ซ้ำทั้งเว็บ (แก้ดีไซน์ที่นี่ที่เดียว) ===== */
 @layer components {
-    /* กล่องสีขาวมีขอบ */
     .card { @apply rounded-xl border border-gray-200 bg-white; }
-    /* กล่องว่าง (ยังไม่มีข้อมูล) */
     .empty-box { @apply rounded-xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center; }
 
-    /* ตัวหนังสือ */
     .title { @apply text-lg font-semibold text-gray-900; }
     .subtitle { @apply text-sm font-semibold text-gray-900; }
     .muted { @apply text-xs text-gray-500; }
     .big-number { @apply mt-2 text-2xl font-semibold; }
 
-    /* ป้ายสี */
     .badge { @apply inline-flex rounded-full px-2.5 py-1 text-xs font-medium; }
     .badge-gray { @apply inline-flex rounded-full px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-600; }
     .badge-blue { @apply inline-flex rounded-full px-2.5 py-1 text-xs font-medium bg-blue-50 text-blue-700; }
     .badge-violet { @apply inline-flex rounded-full px-2.5 py-1 text-xs font-medium bg-violet-50 text-violet-700; }
     .badge-green { @apply inline-flex rounded-full px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700; }
 
-    /* ตาราง */
-    .th { @apply h-10 px-4 text-left text-[11px] font-medium text-gray-500; }
-    .td { @apply px-4 py-3 align-middle text-gray-700; }
+    .th { @apply h-10 whitespace-nowrap px-4 text-left text-[11px] font-medium text-gray-500; }
+    .td { @apply whitespace-nowrap px-4 py-3 align-middle text-gray-700; }
 
-    /* หน้า login / ตั้งรหัสผ่าน */
     .auth-page { @apply relative flex min-h-screen items-center justify-center bg-[#f5f6f8] px-4 py-10 text-gray-900; }
     .auth-gradient {
         background-image:

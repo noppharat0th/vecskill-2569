@@ -1,7 +1,6 @@
-// เรียก API แล้วคืน `data` ให้เลย ไม่ต้องเขียน res.data เอง
-// ใช้: const users = await api.get('/users/get-users')
 async function request<T = any>(method: string, url: string, options: Record<string, any> = {}): Promise<T> {
-  const res = await $fetch<{ data: T }>(`/api${url}`, { method: method as any, ...options })
+  const fetcher = import.meta.server ? useRequestFetch() : $fetch
+  const res = await fetcher<{ data: T }>(`/api${url}`, { method: method as any, ...options })
   return res.data
 }
 

@@ -1,11 +1,3 @@
-// โหลดรายการข้อมูลจาก API
-//
-//   const users = useList(userApi.list)
-//   onMounted(users.load)
-//
-//   users.rows     ข้อมูล
-//   users.loading  กำลังโหลดอยู่ไหม
-//   users.error    ข้อความ error
 export function useList(fetcher: () => Promise<any[]>) {
   const list = reactive({
     rows: [] as any[],

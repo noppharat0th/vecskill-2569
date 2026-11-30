@@ -1,7 +1,3 @@
-<!--
-  ช่องฟอร์มพร้อม label (input ข้างในกว้างเต็มอัตโนมัติ)
-  <BaseField label="Username"><UInput v-model="form.username" /></BaseField>
--->
 <script setup>
 defineOptions({ inheritAttrs: false })
 defineProps({

@@ -40,11 +40,11 @@ async function save() {
       <UButton label="Create evaluation" icon="i-lucide-plus" @click="modal.show()" />
     </template>
 
-    <UA lert v-if="evaluations.error" color="error" variant="soft" :description="evaluations.error" />
+    <UAlert v-if="evaluations.error" color="error" variant="soft" :description="evaluations.error" />
 
     <TableCard :rows="evaluations.rows" :columns="columns" :loading="evaluations.loading" label="evaluations">
       <template #action="{ row }">
-        <UButton icon="i-lucide-pencil" variant="ghost" @click="edit(row)" />
+        <RowMenu @edit="edit(row)" />
       </template>
     </TableCard>
 

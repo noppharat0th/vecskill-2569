@@ -1,4 +1,3 @@
-// indicator
 export interface Indicator {
   id: string
   eval_id: string

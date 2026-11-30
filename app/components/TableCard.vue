@@ -1,12 +1,3 @@
-<!--
-  ตาราง + ช่องค้นหา
-  <TableCard :rows="users.rows" :columns="columns" :loading="users.loading" label="users">
-    <template #role="{ value }">...</template>     ← ปรับช่องไหน ใช้ชื่อ key ของ column นั้น
-  </TableCard>
-
-  columns = [{ key: 'name', label: 'Name' }]
-  ถ้าค่าไม่ได้อยู่ใน row ตรงๆ ใส่ value: row => ... ได้
--->
 <script setup>
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -18,13 +9,11 @@ const props = defineProps({
 
 const search = ref('')
 
-// ค่าของแต่ละช่อง
 function cell(row, col) {
   if (col.value) return col.value(row)
   return row[col.key]
 }
 
-// กรองแถวตามคำค้น (ค้นจากทุกช่อง)
 const filteredRows = computed(() => {
   const text = search.value.trim().toLowerCase()
   if (!text) return props.rows
@@ -37,9 +26,14 @@ const filteredRows = computed(() => {
 
 <template>
   <section class="card overflow-hidden">
-    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-3 py-2">
-      <UInput v-model="search" icon="i-lucide-search" :placeholder="`Search ${label}…`" class="w-full sm:max-w-xs" />
-      <span class="muted">{{ filteredRows.length }} {{ label }}</span>
+    <slot name="top" />
+
+    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 print:hidden">
+      <UInput v-model="search" icon="i-lucide-search" :placeholder="`Search ${label}…`" size="sm" class="w-full sm:max-w-xs" />
+      <div class="flex items-center gap-2">
+        <slot name="filters" />
+        <span class="muted">{{ filteredRows.length }} {{ label }}</span>
+      </div>
     </div>
 
     <div class="overflow-x-auto">

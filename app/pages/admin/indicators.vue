@@ -1,19 +1,17 @@
 <script setup>
 definePageMeta({ layout: 'dashboard' })
 
-const evalId = ref('')   // หัวข้อประเมินที่เลือกอยู่
+const evalId = ref('')
 const evaluations = useList(evaluationApi.list)
 const indicators = useList(() => indicatorApi.list(evalId.value))
 
 const evaluationOptions = computed(() => evaluations.rows.map(e => ({ label: e.title, value: String(e.id) })))
 
-// โหลดหัวข้อ แล้วเลือกอันแรก
 onMounted(async () => {
   await evaluations.load()
   evalId.value = evaluationOptions.value[0]?.value || ''
 })
 
-// เปลี่ยนหัวข้อ -> โหลดตัวชี้วัดใหม่
 watch(evalId, indicators.load)
 
 const columns = [
@@ -27,7 +25,6 @@ const columns = [
 const typeOptions = [{ label: 'Score 1–4', value: 'score' }, { label: 'Yes / No', value: 'boolean' }]
 const evidenceOptions = [{ label: 'File upload', value: 'file' }, { label: 'URL link', value: 'url' }]
 
-// คำอธิบายระดับคะแนน 1-4
 const defaultLevels = () => [
   { level: 1, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวังมาก' },
   { level: 2, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวัง' },
@@ -41,7 +38,6 @@ const modal = useFormModal(() => ({ eval_id: evalId.value, name: '', description
 async function open(row) {
   modal.show(row)
   levels.value = defaultLevels()
-  // แก้ไข -> โหลดคำอธิบายระดับเดิมมาแสดง
   if (row?.type === 'score') levels.value = await indicatorApi.levels(row.id)
 }
 
@@ -88,8 +84,7 @@ async function remove(row) {
       </template>
       <template #type_file="{ value }">{{ value === 'file' ? 'File upload' : 'URL link' }}</template>
       <template #action="{ row }">
-        <UButton icon="i-lucide-pencil" variant="ghost" @click="open(row)" />
-        <UButton icon="i-lucide-trash-2" variant="ghost" color="error" @click="remove(row)" />
+        <RowMenu @edit="open(row)" @delete="remove(row)" />
       </template>
     </TableCard>
 
@@ -100,7 +95,6 @@ async function remove(row) {
       <BaseField label="Evidence"><USelect v-model="modal.form.type_file" :items="evidenceOptions" /></BaseField>
       <BaseField label="Scoring" class="sm:col-span-2"><USelect v-model="modal.form.type" :items="typeOptions" :disabled="modal.isEdit" /></BaseField>
 
-      <!-- คำอธิบายระดับคะแนน (เฉพาะแบบคะแนน) -->
       <template v-if="modal.form.type === 'score'">
         <BaseField v-for="item in levels" :key="item.level" :label="'Level ' + item.level" class="sm:col-span-2">
           <UInput v-model="item.description" :disabled="modal.isEdit" required />

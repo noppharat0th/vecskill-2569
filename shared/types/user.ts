@@ -1,4 +1,3 @@
-// user
 export interface User {
   id: number
   fname: string
@@ -8,7 +7,6 @@ export interface User {
   is_reset: number
 }
 
-// auth
 export interface AuthPayload {
   id: number
   username: string
@@ -16,7 +14,6 @@ export interface AuthPayload {
   is_reset: number
 }
 
-// response
 export interface Response<T> {
   status: 'success' | 'error'
   data: T

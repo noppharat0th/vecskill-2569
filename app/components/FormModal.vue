@@ -1,11 +1,3 @@
-<!--
-  Modal ฟอร์ม มีหัวข้อ, error, ปุ่ม Cancel/Save ให้แล้ว
-  ฟอร์มแบ่ง 2 คอลัมน์ ช่องไหนอยากเต็มแถวใส่ class="sm:col-span-2"
-
-  <FormModal v-model:open="modal.open" title="Create user" :error="modal.error" @submit="save">
-    <BaseField label="Name"><UInput v-model="modal.form.name" required /></BaseField>
-  </FormModal>
--->
 <script setup>
 const open = defineModel('open', { type: Boolean, default: false })
 

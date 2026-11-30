@@ -45,7 +45,7 @@ async function submit() {
         </BaseField>
         <UButton type="submit" block :loading="loading">Sign in</UButton>
       </form>
-      <p class="muted mt-5 text-center">&copy; 2026 vecskill by mec</p>
+      <p class="muted mt-5 text-center">&copy; 2026 Vecskill By Mukdahan</p>
     </section>
   </main>
 </template>

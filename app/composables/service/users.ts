@@ -5,6 +5,6 @@ export const userApi = {
   create: (body: any) => api.post('/users/create-user', body),
   update: (id: number, body: any) => api.put(`/users/update-user/${id}`, body),
   remove: (id: number) => api.delete(`/users/delete-user/${id}`),
-  resetPassword: (id: number) => api.put('/auth/reset-password', { id }),  // รีเซ็ตเป็น 1234
+  resetPassword: (id: number) => api.put('/auth/reset-password', { id }),
   setPassword: (body: { newPassword: string, confirmPassword: string }) => api.put('/auth/set-password', body),
 }

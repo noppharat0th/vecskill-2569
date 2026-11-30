@@ -1,17 +1,9 @@
-<!--
-  โครงหน้า dashboard: หัวข้อ + ปุ่มด้านขวา + เนื้อหา
-  <PageShell title="Users" description="...">
-    <template #actions><UButton label="Add" /></template>
-    ...เนื้อหา...
-  </PageShell>
--->
 <script setup>
 const props = defineProps({
   title: { type: String, required: true },
   description: { type: String, default: '' },
 })
 
-// ตั้งชื่อแท็บ browser ให้อัตโนมัติ (ไม่ต้องเขียน useHead ในทุกหน้า)
 useHead({ title: () => props.title + ' · PersonSystem' })
 </script>
 

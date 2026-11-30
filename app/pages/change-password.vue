@@ -8,7 +8,6 @@ const showPassword = ref(false)
 const loading = ref(false)
 const error = ref('')
 
-// รีเฟรชหน้าแล้วข้อมูล user หาย -> โหลดใหม่ ถ้าไม่ได้ login กลับหน้าแรก
 onMounted(async () => {
   if (user.value) return
   try {
