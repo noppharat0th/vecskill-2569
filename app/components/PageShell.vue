@@ -1,0 +1,24 @@
+<script setup>
+const props = defineProps({
+  title: { type: String, required: true },
+  description: { type: String, default: '' },
+})
+
+useHead({ title: () => props.title + ' · PersonSystem' })
+</script>
+
+<template>
+  <main class="min-w-0 flex-1 space-y-4 p-5 sm:px-7">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900">{{ title }}</h1>
+        <p class="muted">{{ description }}</p>
+      </div>
+      <div class="flex gap-2">
+        <slot name="actions" />
+      </div>
+    </header>
+
+    <slot />
+  </main>
+</template>

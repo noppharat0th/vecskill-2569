@@ -12,7 +12,7 @@ http:
       {
         "eval_id": 2,
         "evaluator_id": 4,
-        "evaluatee_id": 8,
+        "evaluatee_id": 7,
         "position": "ประธาน"
       }
   auth: inherit

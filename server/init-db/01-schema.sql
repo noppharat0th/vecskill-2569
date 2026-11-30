@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: mariadb
--- Generation Time: Nov 25, 2026 at 05:10 PM
+-- Generation Time: Nov 30, 2026 at 11:19 PM
 -- Server version: 11.8.9-MariaDB-ubu2404
 -- PHP Version: 8.3.35
 
@@ -42,12 +42,7 @@ CREATE TABLE `assessments` (
 --
 
 INSERT INTO `assessments` (`id`, `indic_id`, `assign_id`, `role`, `score`, `bool_score`, `status`) VALUES
-(1, 4, 2, 'self', 2, NULL, 'completed'),
-(6, 4, 2, 'committee', 3, NULL, 'completed'),
-(7, 1, 2, 'committee', NULL, 'มี', 'completed'),
-(8, 2, 2, 'committee', NULL, 'ไม่มี', 'completed'),
-(9, 3, 2, 'committee', NULL, 'มี', 'completed'),
-(10, 5, 2, 'committee', 6, NULL, 'completed');
+(15, 1, 5, 'self', 2, NULL, 'completed');
 
 -- --------------------------------------------------------
 
@@ -69,7 +64,7 @@ CREATE TABLE `assignments` (
 --
 
 INSERT INTO `assignments` (`id`, `eval_id`, `evaluator_id`, `evaluatee_id`, `position`, `created_at`) VALUES
-(2, 2, 2, 1, 'กรรมการ', '2026-02-05 05:40:40');
+(5, 2, 4, 7, 'ประธาน', '2026-11-30 22:42:31');
 
 -- --------------------------------------------------------
 
@@ -106,16 +101,15 @@ CREATE TABLE `evidence` (
   `indic_id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
   `file_path` varchar(255) DEFAULT NULL,
-  `file_url` varchar(255) DEFAULT NULL,
-  `description` varchar(255) DEFAULT NULL
+  `file_url` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 
 --
 -- Dumping data for table `evidence`
 --
 
-INSERT INTO `evidence` (`id`, `indic_id`, `user_id`, `file_path`, `file_url`, `description`) VALUES
-(1, 4, 1, '1770272635833.jpg', NULL, 'awgag');
+INSERT INTO `evidence` (`id`, `indic_id`, `user_id`, `file_path`, `file_url`) VALUES
+(1, 4, 1, '1770272635833.jpg', NULL);
 
 -- --------------------------------------------------------
 
@@ -138,11 +132,21 @@ CREATE TABLE `indicators` (
 --
 
 INSERT INTO `indicators` (`id`, `eval_id`, `name`, `description`, `weight`, `type`, `type_file`) VALUES
-(1, 2, 'agaw', 'gawg', 1, 'boolean', 'file'),
-(2, 2, 'agwag', 'agasg', 1, 'boolean', 'file'),
-(3, 2, 'agw', 'awgawg', 1, 'boolean', 'file'),
-(4, 2, 'a', 'gagw', 1, 'score', 'file'),
-(5, 2, 'agw', 'agaw', 1, 'score', 'url');
+(1, 2, 'การแต่งกายถูกระเบียบ', 'นักเรียนแต่งกายถูกต้องตามระเบียบ', 10, 'score', 'url');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `indic_details`
+--
+
+CREATE TABLE `indic_details` (
+  `id` int(11) NOT NULL,
+  `indic_id` int(11) NOT NULL,
+  `assign_id` int(11) NOT NULL,
+  `detail` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -169,7 +173,11 @@ INSERT INTO `levels` (`id`, `indic_id`, `level`, `description`) VALUES
 (5, 5, 1, 'awg'),
 (6, 5, 2, 'sag'),
 (7, 5, 3, 'sagsa'),
-(8, 5, 4, 'gag');
+(8, 5, 4, 'gag'),
+(9, 1, 1, 'ปฏิบัติได้ต่ำกว่าระดับการปฏิบัติที่คาดหวังมาก'),
+(10, 1, 2, 'ปฏิบัติได้ต่ำกว่าระดับการปฏิบัติที่คาดหวัง'),
+(11, 1, 3, 'ปฏิบัติได้ตามระดับการปฏิบัติที่คาดหวัง'),
+(12, 1, 4, 'ปฏิบัติได้สูงกว่าระดับการปฏิบัติที่คาดหวัง');
 
 -- --------------------------------------------------------
 
@@ -212,10 +220,11 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `fname`, `lname`, `username`, `password`, `role`, `is_reset`) VALUES
-(3, 'agawg', 'adminagwagawgag', 'admin', '1234', 'admin', 1),
-(4, 'uset', 'aw', 'agwag', 'awg', 'evaluatee', 1),
-(7, 'aasddd', 'asdass', 'asdasdd', 'asdasd', 'evaluatee', 1),
-(8, 'aasddd', 'asdass', 'aaa', 'ddd', 'evaluatee', 1);
+(3, 'admin', 'admin', 'admin', '1234', 'admin', 0),
+(4, 'evaluator', 'evaluator', 'evaluator', '1234', 'evaluator', 0),
+(7, 'evaluatee', 'evaluatee', 'evaluatee', '1234', 'evaluatee', 0),
+(8, 'aasddd', 'asdass', 'aaa', 'ddd', 'evaluatee', 0),
+(9, 'e', 'e', 'evaluator2', '1234', 'evaluator', 0);
 
 --
 -- Indexes for dumped tables
@@ -226,6 +235,7 @@ INSERT INTO `users` (`id`, `fname`, `lname`, `username`, `password`, `role`, `is
 --
 ALTER TABLE `assessments`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `upsert_unique` (`indic_id`,`assign_id`) USING BTREE,
   ADD KEY `assign_id` (`assign_id`),
   ADD KEY `indic_id` (`indic_id`);
 
@@ -260,6 +270,14 @@ ALTER TABLE `indicators`
   ADD KEY `eval_id` (`eval_id`);
 
 --
+-- Indexes for table `indic_details`
+--
+ALTER TABLE `indic_details`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `indic_id` (`indic_id`),
+  ADD KEY `assign_id` (`assign_id`);
+
+--
 -- Indexes for table `levels`
 --
 ALTER TABLE `levels`
@@ -287,13 +305,13 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `assessments`
 --
 ALTER TABLE `assessments`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT for table `assignments`
 --
 ALTER TABLE `assignments`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `evaluations`
@@ -311,13 +329,19 @@ ALTER TABLE `evidence`
 -- AUTO_INCREMENT for table `indicators`
 --
 ALTER TABLE `indicators`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `indic_details`
+--
+ALTER TABLE `indic_details`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `levels`
 --
 ALTER TABLE `levels`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `signatures`
@@ -329,7 +353,7 @@ ALTER TABLE `signatures`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- Constraints for dumped tables
@@ -341,6 +365,13 @@ ALTER TABLE `users`
 ALTER TABLE `assessments`
   ADD CONSTRAINT `1` FOREIGN KEY (`assign_id`) REFERENCES `assignments` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `2` FOREIGN KEY (`indic_id`) REFERENCES `indicators` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `indic_details`
+--
+ALTER TABLE `indic_details`
+  ADD CONSTRAINT `fk_details_assign` FOREIGN KEY (`assign_id`) REFERENCES `assignments` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_details_indic` FOREIGN KEY (`indic_id`) REFERENCES `indicators` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

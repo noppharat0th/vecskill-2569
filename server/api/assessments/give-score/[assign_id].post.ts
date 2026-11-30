@@ -20,32 +20,24 @@ export default defineEventHandler(async (e) => {
     const i = await exist<IndicatorRow>('indicators', { id: indic_id })
 
     const ok = i.type === 'score'
-        ? [1, 2, 3, 4].includes(Number(score))
+        ? [1, 2, 3, 4].includes(score)
         : ['มี', 'ไม่มี'].includes(hashIt)
 
     if (!ok) throwError(400, i.type === 'score'
         ? 'กรุณาระบุคะแนน 1 - 4'
         : 'กรุณาระบุ "มี" หรือ "ไม่มี"')
 
-    const assess = await db<AssessmentRow>('assessments').where({ indic_id, assign_id, role }).first()
-
-    const data = {
-        score: i.type === 'score' ? Number(score) : null,
+    await db<AssessmentRow>('assessments')
+    .insert({
+        indic_id,
+        assign_id,
+        role,
+        score: i.type === 'score' ? score : null,
         bool_score: i.type === 'boolean' ? hashIt : null,
-    }
-
-    await (assess
-        ? db<AssessmentRow>('assessments').where({ id: assess.id }).update(data)
-
-        : db<AssessmentRow>('assessments')
-            .insert({
-                indic_id,
-                assign_id,
-                role,
-                ...data,
-                status: role === 'self' ? 'completed' : 'in_progress'
-            })
-    )
+        status: role === 'self' ? 'completed' : 'in_progress',
+    })
+    .onConflict(['indic_id','assign_id', 'role'])
+    .merge(['score', 'bool_score'])
 
     return sendRes('กรอกคะแนนสำเร็จ!')
 })

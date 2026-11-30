@@ -1,32 +1,25 @@
-import type { AuthPayload, Response as ApiResponse } from '~~/shared/types/user'
-import { useApi } from './useApi'
+import type { User } from '~~/shared/types/user'
 
 export const useAuth = () => {
-  const user = useState<AuthPayload | null>('auth.user', () => null)
+  const user = useState<User | null>('auth.user', () => null)
   const isLoggedIn = computed(() => !!user.value)
 
-  const Login = async (form: { username: string; password: string }) => {
-    const api = useApi()
-    await api.post<ApiResponse<{ token: string }>>('/auth/login', form)
-
-    // The login endpoint sets the HttpOnly auth cookie. Read the signed-in user
-    // from the matching response envelope without trying to overwrite that cookie.
-    const response = await api.get<ApiResponse<AuthPayload>>('/auth/me')
-    user.value = response.data
-
-    await navigateTo('/admin')
+  const fetchMe = async () => {
+    user.value = await api.get<User>('/auth/me')
+    return user.value
   }
 
-  const Register = async (form: object) => {
-    await useApi().post('/auth/register', form)
-    await navigateTo('/')
+  const login = async (form: { username: string, password: string }) => {
+    await api.post('/auth/login', form)
+    const me = await fetchMe()
+    await navigateTo(me?.is_reset === 1 ? '/change-password' : homePath(me?.role))
   }
 
   const logout = async () => {
     user.value = null
-    await useApi().post('/auth/logout')
+    await api.post('/auth/logout')
     await navigateTo('/')
   }
 
-  return { user, isLoggedIn, Login, Register, logout }
+  return { user, isLoggedIn, fetchMe, login, logout }
 }

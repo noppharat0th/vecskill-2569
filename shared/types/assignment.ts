@@ -1,4 +1,3 @@
-// assignment
 export interface Assignment {
   id: number | string
   eval_id: number | string

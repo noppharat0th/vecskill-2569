@@ -5,14 +5,14 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/assessments/give-score/3"
+  url: "{{BaseUrl}}/api/assessments/give-score/5"
   body:
     type: json
-    data: |-
+    data: |
       {
         "indic_id": 1,
-      //   "score": 3,
-        "hashIt": 1
+        "score": 5
+      //   "hashIt": 1
       }
   auth: inherit
 

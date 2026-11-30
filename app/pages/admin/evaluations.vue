@@ -1,16 +1,57 @@
-<template>
-    <input type="text" class="border" placeholder="title" v-model="form.title">
-    <input type="date" class="border" v-model="form.start_date">
-    <input type="date" class="border" v-model="form.end_date">
-    <button @click="createEvaluation()">submit</button>
-        
-    {{ evaluations?.data }}
-</template>
+<script setup>
+definePageMeta({ layout: 'dashboard' })
 
-<script setup lang="ts">
-import { useEvaluation } from '~/composables/service/evaluations';
+const evaluations = useList(evaluationApi.list)
+onMounted(evaluations.load)
 
-onMounted(() => fetchEvaluation())
+const columns = [
+  { key: 'title', label: 'Evaluation topic' },
+  { key: 'period', label: 'Assessment period', value: row => dateLabel(row.start_date) + ' – ' + dateLabel(row.end_date) },
+  { key: 'action', label: '' },
+]
 
-const { form, evaluations, fetchEvaluation, createEvaluation, updateEvaluation, deleteEvaluation } = useEvaluation()
+const modal = useFormModal(() => ({ title: '', start_date: '', end_date: '' }))
+
+function edit(row) {
+  modal.show({ ...row, start_date: dateInput(row.start_date), end_date: dateInput(row.end_date) })
+}
+
+async function save() {
+  const f = modal.form
+  if (f.start_date > f.end_date) {
+    modal.error = 'End date must be on or after the start date.'
+    return
+  }
+
+  try {
+    if (modal.isEdit) await evaluationApi.update(f.id, f)
+    else await evaluationApi.create(f)
+    modal.close()
+    evaluations.load()
+  } catch (e) {
+    modal.error = errMsg(e)
+  }
+}
 </script>
+
+<template>
+  <PageShell title="Evaluations">
+    <template #actions>
+      <UButton label="Create evaluation" icon="i-lucide-plus" @click="modal.show()" />
+    </template>
+
+    <UAlert v-if="evaluations.error" color="error" variant="soft" :description="evaluations.error" />
+
+    <TableCard :rows="evaluations.rows" :columns="columns" :loading="evaluations.loading" label="evaluations">
+      <template #action="{ row }">
+        <RowMenu @edit="edit(row)" />
+      </template>
+    </TableCard>
+
+    <FormModal v-model:open="modal.open" :title="modal.isEdit ? 'Edit evaluation' : 'Create evaluation'" :error="modal.error" @submit="save">
+      <BaseField label="Evaluation topic" class="sm:col-span-2"><UInput v-model="modal.form.title" required /></BaseField>
+      <BaseField label="Start date"><UInput v-model="modal.form.start_date" type="date" required /></BaseField>
+      <BaseField label="End date"><UInput v-model="modal.form.end_date" type="date" required /></BaseField>
+    </FormModal>
+  </PageShell>
+</template>

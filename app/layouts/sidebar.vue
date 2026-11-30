@@ -2,17 +2,26 @@
 const expanded = useState<boolean>('dashboard-sidebar-expanded', () => true)
 const { user, logout } = useAuth()
 
-const sections = [
-  {
-    // title: 'WORKSPACE',
-    items: [
-      { label: 'Users', icon: 'i-lucide-users-round', to: '/admin' },
-      { label: 'Evaluations', icon: 'i-lucide-clipboard-check', to: '/admin/evaluations' },
-      { label: 'Indicators', icon: 'i-lucide-chart-no-axes-column-increasing', to: '/admin/indicators' },
+const roleLabel: Record<string, string> = { admin: 'Admin', evaluator: 'Evaluator', evaluatee: 'Evaluatee' }
+const displayName = computed(() => fullName(user.value?.fname, user.value?.lname, user.value?.username))
+const initials = computed(() => ((user.value?.fname?.[0] ?? '') + (user.value?.lname?.[0] ?? '')).toUpperCase() || '?')
 
-    ],
-  },
-]
+const sections = computed(() => {
+  if (user.value?.role === 'evaluator') return [{ title: 'WORKSPACE', items: [
+    { label: 'My evaluations', icon: 'i-lucide-clipboard-check', to: '/evaluator' },
+  ] }]
+  if (user.value?.role === 'evaluatee') return [{ title: 'WORKSPACE', items: [
+    { label: 'My assessment', icon: 'i-lucide-clipboard-check', to: '/evaluatee' },
+  ] }]
+  if (user.value?.role !== 'admin') return []
+  return [{ title: 'WORKSPACE', items: [
+    { label: 'Overview', icon: 'i-lucide-home', to: '/admin' },
+    { label: 'Users', icon: 'i-lucide-users-round', to: '/admin/users' },
+    { label: 'Evaluations', icon: 'i-lucide-clipboard-check', to: '/admin/evaluations' },
+    { label: 'Indicators', icon: 'i-lucide-chart-no-axes-column-increasing', to: '/admin/indicators' },
+    { label: 'Assignments', icon: 'i-lucide-list-checks', to: '/admin/assignments' },
+  ] }]
+})
 </script>
 
 <template>
@@ -22,7 +31,7 @@ const sections = [
     aria-label="Main navigation"
   >
     <div class="flex h-11 items-center gap-3 px-1">
-      <NuxtLink to="/admin" class="flex min-w-0 flex-1 items-center gap-2.5" aria-label="EC Performance home">
+      <NuxtLink :to="homePath(user?.role)" class="flex min-w-0 flex-1 items-center gap-2.5">
         <img src="/logo2.png" class="h-13 w-13 shrink-0 object-contain" alt="">
         <span v-if="expanded" class="min-w-0 leading-tight -ml-2">
           <span class="block text-sm font-bold text-gray-900">MEC</span>
@@ -73,9 +82,10 @@ const sections = [
 
     <div class="border-t border-gray-100 pt-3">
       <div class="flex items-center gap-2.5 rounded-lg px-2 py-2" :class="expanded ? '' : 'justify-center'">
+        <span v-if="expanded" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold text-white">{{ initials }}</span>
         <div v-if="expanded" class="min-w-0 flex-1">
-          <p class="truncate text-xs font-medium text-gray-800">{{ user?.username }}</p>
-          <p class="truncate text-[11px] text-gray-500">{{ user?.role}}</p>
+          <p class="truncate text-xs font-medium text-gray-800">{{ displayName }}</p>
+          <p class="truncate text-[11px] text-gray-500">{{ roleLabel[user?.role] }} · @{{ user?.username }}</p>
         </div>
         <UTooltip v-if="!expanded" text="Log out" :content="{ side: 'right' }">
           <button
@@ -100,7 +110,4 @@ const sections = [
     </div>
   </aside>
 </template>
-
-
-
 
