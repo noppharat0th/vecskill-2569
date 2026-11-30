@@ -1,5 +1,5 @@
 export function useAssessments(){
-    const api = useApi()
+
 
     // กรอกคะแนนการประเมินของตนเองได้
     const addselfScore = async() => {

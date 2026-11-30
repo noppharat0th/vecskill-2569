@@ -2,18 +2,21 @@
 const expanded = useState<boolean>('dashboard-sidebar-expanded', () => true)
 const { user, logout } = useAuth()
 
-const sections = [
-  {
-    // title: 'WORKSPACE',
-    items: [
-      { label: 'Overview', icon: 'i-lucide-home', to: '/admin' },
-      { label: 'Users', icon: 'i-lucide-users-round', to: '/admin/users' },
-      { label: 'Evaluations', icon: 'i-lucide-clipboard-check', to: '/admin/evaluations' },
-      { label: 'Indicators', icon: 'i-lucide-chart-no-axes-column-increasing', to: '/admin/indicators' },
-
-    ],
-  },
-]
+const sections = computed(() => {
+  if (user.value?.role === 'evaluator') return [{ title: 'WORKSPACE', items: [
+    { label: 'My evaluations', icon: 'i-lucide-clipboard-check', to: '/evaluator' },
+  ] }]
+  if (user.value?.role === 'evaluatee') return [{ title: 'WORKSPACE', items: [
+    { label: 'My assessment', icon: 'i-lucide-clipboard-check', to: '/evaluatee' },
+  ] }]
+  return [{ title: 'WORKSPACE', items: [
+    { label: 'Overview', icon: 'i-lucide-home', to: '/admin' },
+    { label: 'Users', icon: 'i-lucide-users-round', to: '/admin/users' },
+    { label: 'Evaluations', icon: 'i-lucide-clipboard-check', to: '/admin/evaluations' },
+    { label: 'Indicators', icon: 'i-lucide-chart-no-axes-column-increasing', to: '/admin/indicators' },
+    { label: 'Assignments', icon: 'i-lucide-list-checks', to: '/admin/assignments' },
+  ] }]
+})
 </script>
 
 <template>
@@ -23,7 +26,7 @@ const sections = [
     aria-label="Main navigation"
   >
     <div class="flex h-11 items-center gap-3 px-1">
-      <NuxtLink to="/admin" class="flex min-w-0 flex-1 items-center gap-2.5" aria-label="EC Performance home">
+      <NuxtLink to="/admin" class="flex min-w-0 flex-1 items-center gap-2.5">
         <img src="/logo2.png" class="h-13 w-13 shrink-0 object-contain" alt="">
         <span v-if="expanded" class="min-w-0 leading-tight -ml-2">
           <span class="block text-sm font-bold text-gray-900">MEC</span>
@@ -101,7 +104,4 @@ const sections = [
     </div>
   </aside>
 </template>
-
-
-
 
