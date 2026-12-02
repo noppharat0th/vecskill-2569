@@ -34,11 +34,17 @@ const defaultLevels = () => [
 const levels = ref([])
 
 const modal = useFormModal(() => ({ eval_id: evalId.value, name: '', description: '', weight: 1, type: 'score', type_file: 'file' }))
+const { confirm, alert } = useDialog()
 
 async function open(row) {
   modal.show(row)
   levels.value = defaultLevels()
-  if (row?.type === 'score') levels.value = await indicatorApi.levels(row.id)
+  if (row?.type !== 'score') return
+  try {
+    levels.value = await indicatorApi.levels(row.id)
+  } catch (e) {
+    modal.error = 'Could not load score levels: ' + errMsg(e)
+  }
 }
 
 async function save() {
@@ -46,6 +52,7 @@ async function save() {
   try {
     if (modal.isEdit) await indicatorApi.update(f.id, f)
     else await indicatorApi.create({ ...f, levels: levels.value })
+    alert(`"${f.name}" was ${modal.isEdit ? 'updated' : 'added'}.`, { title: modal.isEdit ? 'Indicator updated' : 'Indicator added', type: 'success' })
     modal.close()
     indicators.load()
   } catch (e) {
@@ -54,12 +61,13 @@ async function save() {
 }
 
 async function remove(row) {
-  if (!confirm(`Delete "${row.name}"?`)) return
+  if (!await confirm(`"${row.name}" will be removed permanently.`, { title: 'Delete indicator?', type: 'error', okLabel: 'Delete' })) return
   try {
     await indicatorApi.remove(row.id)
+    alert(`"${row.name}" was deleted.`, { title: 'Indicator deleted', type: 'success' })
     indicators.load()
   } catch (e) {
-    alert(errMsg(e))
+    alert(errMsg(e), { title: 'Delete failed', type: 'error' })
   }
 }
 </script>
