@@ -1,6 +1,7 @@
 import type { User } from '~~/shared/types/user'
 
 export const useAuth = () => {
+  const { confirm } = useDialog()
   const user = useState<User | null>('auth.user', () => null)
   const isLoggedIn = computed(() => !!user.value)
 
@@ -16,6 +17,7 @@ export const useAuth = () => {
   }
 
   const logout = async () => {
+    if (!await confirm('You will need to sign in again.', { title: 'Log out?', type: 'error', okLabel: 'Log out' })) return
     user.value = null
     await api.post('/auth/logout')
     await navigateTo('/')

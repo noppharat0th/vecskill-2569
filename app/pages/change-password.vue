@@ -3,6 +3,7 @@ definePageMeta({ layout: false })
 useHead({ title: 'Set password · PersonSystem' })
 
 const { user, fetchMe, logout } = useAuth()
+const { alert } = useDialog()
 const form = reactive({ newPassword: '', confirmPassword: '' })
 const showPassword = ref(false)
 const loading = ref(false)
@@ -33,6 +34,7 @@ async function submit() {
   try {
     await userApi.setPassword(form)
     user.value.is_reset = 0
+    alert('Use your new password next time you sign in.', { title: 'Password updated', type: 'success' })
     navigateTo(homePath(user.value.role))
   } catch (e) {
     error.value = errMsg(e)

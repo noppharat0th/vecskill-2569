@@ -11,6 +11,7 @@ const columns = [
 ]
 
 const modal = useFormModal(() => ({ title: '', start_date: '', end_date: '' }))
+const { alert } = useDialog()
 
 function edit(row) {
   modal.show({ ...row, start_date: dateInput(row.start_date), end_date: dateInput(row.end_date) })
@@ -26,6 +27,8 @@ async function save() {
   try {
     if (modal.isEdit) await evaluationApi.update(f.id, f)
     else await evaluationApi.create(f)
+    const period = `${dateLabel(f.start_date)} – ${dateLabel(f.end_date)}`
+    alert(`"${f.title}" is open ${period}.`, { title: modal.isEdit ? 'Evaluation updated' : 'Evaluation created', type: 'success' })
     modal.close()
     evaluations.load()
   } catch (e) {

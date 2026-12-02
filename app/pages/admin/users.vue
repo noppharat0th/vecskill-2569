@@ -15,13 +15,20 @@ const roleBadge = { admin: 'badge-gray', evaluator: 'badge-blue', evaluatee: 'ba
 const roleOptions = ['evaluatee', 'evaluator']
 
 const modal = useFormModal(() => ({ fname: '', lname: '', username: '', password: '', role: 'evaluatee' }))
+const { confirm, alert } = useDialog()
 
 async function save() {
   const f = modal.form
 
   try {
-    if (modal.isEdit) await userApi.update(f.id, { ...f, password: f.password || undefined })
-    else await userApi.create(f)
+    if (modal.isEdit) {
+      await userApi.update(f.id, { ...f, password: f.password || undefined })
+      alert(`${f.username}'s details were updated.`, { title: 'Changes saved', type: 'success' })
+    } else {
+      await userApi.create(f)
+      const password = f.password ? 'the password you entered' : 'the default password 1234'
+      alert(`${f.username} can sign in with ${password}.`, { title: 'User created', type: 'success' })
+    }
     modal.close()
     users.load()
   } catch (e) {
@@ -30,23 +37,24 @@ async function save() {
 }
 
 async function resetPassword(user) {
-  if (!confirm(`Reset password of "${user.username}" to 1234?`)) return
+  if (!await confirm(`Reset password of "${user.username}" to 1234?`, { title: 'Reset password', okLabel: 'Reset' })) return
   try {
     await userApi.resetPassword(user.id)
-    alert('Password reset to 1234')
+    alert(`${user.username} must set a new password at next login.`, { title: 'Password reset to 1234', type: 'success' })
     users.load()
   } catch (e) {
-    alert(errMsg(e))
+    alert(errMsg(e), { title: 'Reset failed', type: 'error' })
   }
 }
 
 async function remove(user) {
-  if (!confirm(`Delete user "${user.username}"?`)) return
+  if (!await confirm(`"${user.username}" will be removed permanently.`, { title: 'Delete user?', type: 'error', okLabel: 'Delete' })) return
   try {
     await userApi.remove(user.id)
+    alert(`${user.username} was deleted.`, { title: 'User deleted', type: 'success' })
     users.load()
   } catch (e) {
-    alert(errMsg(e))
+    alert(errMsg(e), { title: 'Delete failed', type: 'error' })
   }
 }
 </script>
