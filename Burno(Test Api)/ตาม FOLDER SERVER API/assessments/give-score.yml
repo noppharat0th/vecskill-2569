@@ -1,0 +1,24 @@
+info:
+  name: give-score
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{BaseUrl}}/api/assessments/give-score/5"
+  body:
+    type: json
+    data: |
+      {
+        "indic_id": 1,
+        "score": 5
+      //   "hashIt": 1
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

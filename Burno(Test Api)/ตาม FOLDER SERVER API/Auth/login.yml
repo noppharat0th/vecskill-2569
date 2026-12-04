@@ -14,16 +14,16 @@ http:
       //   "password": "1234"
       // }
 
-      // {
-      //   "username": "evaluator",
-      //   "password": "1234"
-      // }
-
-
       {
-        "username": "admin",
+        "username": "evaluatee",
         "password": "1234"
       }
+
+
+      // {
+      //   "username": "admin",
+      //   "password": "1234"
+      // }
   auth: inherit
 
 settings:

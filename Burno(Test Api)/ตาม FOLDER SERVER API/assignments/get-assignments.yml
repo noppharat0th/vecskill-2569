@@ -5,11 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{BaseUrl}}/api/assignments/get-assignments?evaluatee_id=8"
-  params:
-    - name: evaluatee_id
-      value: "8"
-      type: query
+  url: "{{BaseUrl}}/api/assignments/get-assignments"
   auth: inherit
 
 settings:
