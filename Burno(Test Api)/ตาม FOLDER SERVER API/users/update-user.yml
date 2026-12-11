@@ -5,7 +5,7 @@ info:
 
 http:
   method: PUT
-  url: "{{BaseUrl}}/api/users/update-user/2"
+  url: "{{BaseUrl}}/api/users/2"
   body:
     type: json
     data: |2

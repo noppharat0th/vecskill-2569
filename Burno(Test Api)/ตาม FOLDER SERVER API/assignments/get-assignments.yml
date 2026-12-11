@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{BaseUrl}}/api/assignments/get-assignments"
+  url: "{{BaseUrl}}/api/assignments"
   auth: inherit
 
 settings:

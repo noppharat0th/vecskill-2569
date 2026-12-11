@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/assessments/give-score/5"
+  url: "{{BaseUrl}}/api/assignments/5/assessments"
   body:
     type: json
     data: |

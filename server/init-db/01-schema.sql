@@ -235,7 +235,7 @@ INSERT INTO `users` (`id`, `fname`, `lname`, `username`, `password`, `role`, `is
 --
 ALTER TABLE `assessments`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `upsert_unique` (`indic_id`,`assign_id`) USING BTREE,
+  ADD UNIQUE KEY `upsert_unique` (`indic_id`,`assign_id`,`role`) USING BTREE,
   ADD KEY `assign_id` (`assign_id`),
   ADD KEY `indic_id` (`indic_id`);
 
@@ -259,8 +259,8 @@ ALTER TABLE `evaluations`
 --
 ALTER TABLE `evidence`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `user_id` (`user_id`),
-  ADD UNIQUE KEY `indic_id` (`indic_id`);
+  ADD UNIQUE KEY `indic_user` (`indic_id`,`user_id`),
+  ADD KEY `user_id` (`user_id`);
 
 --
 -- Indexes for table `indicators`

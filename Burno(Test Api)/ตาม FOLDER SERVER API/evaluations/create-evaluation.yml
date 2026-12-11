@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/evaluations/create-evaluation"
+  url: "{{BaseUrl}}/api/evaluations"
   body:
     type: json
     data: |-

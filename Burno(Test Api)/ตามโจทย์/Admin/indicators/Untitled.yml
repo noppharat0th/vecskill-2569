@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/indicator/create-indicators"
+  url: "{{BaseUrl}}/api/indicators"
   body:
     type: json
     data: |-

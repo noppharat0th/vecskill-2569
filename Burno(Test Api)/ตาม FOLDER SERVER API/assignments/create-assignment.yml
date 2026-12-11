@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/assignments/create-assignment"
+  url: "{{BaseUrl}}/api/assignments"
   body:
     type: json
     data: |
