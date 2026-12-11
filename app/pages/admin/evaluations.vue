@@ -5,8 +5,8 @@ const evaluations = useList(evaluationApi.list)
 onMounted(evaluations.load)
 
 const columns = [
-  { key: 'title', label: 'Evaluation topic' },
-  { key: 'period', label: 'Assessment period', value: row => dateLabel(row.start_date) + ' – ' + dateLabel(row.end_date) },
+  { key: 'title', label: 'หัวข้อการประเมิน' },
+  { key: 'period', label: 'ช่วงเวลาการประเมิน', value: row => dateLabel(row.start_date) + ' – ' + dateLabel(row.end_date) },
   { key: 'action', label: '' },
 ]
 
@@ -14,13 +14,13 @@ const modal = useFormModal(() => ({ title: '', start_date: '', end_date: '' }))
 const { confirm, alert } = useDialog()
 
 async function remove(row) {
-  if (!await confirm(`"${row.title}" will be removed permanently.`, { title: 'Delete evaluation?', type: 'error', okLabel: 'Delete' })) return
+  if (!await confirm(`"${row.title}" จะถูกลบถาวร`, { title: 'ลบหัวข้อการประเมิน?', type: 'error', okLabel: 'ลบ' })) return
   try {
     await evaluationApi.remove(row.id)
-    alert(`"${row.title}" was deleted.`, { title: 'Evaluation deleted', type: 'success' })
+    alert(`ลบ "${row.title}" แล้ว`, { title: 'ลบหัวข้อการประเมินแล้ว', type: 'success' })
     evaluations.load()
   } catch (e) {
-    alert(errMsg(e), { title: 'Delete failed', type: 'error' })
+    alert(errMsg(e), { title: 'ลบไม่สำเร็จ', type: 'error' })
   }
 }
 
@@ -31,7 +31,7 @@ function edit(row) {
 async function save() {
   const f = modal.form
   if (f.start_date > f.end_date) {
-    modal.error = 'End date must be on or after the start date.'
+    modal.error = 'วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น'
     return
   }
 
@@ -39,7 +39,7 @@ async function save() {
     if (modal.isEdit) await evaluationApi.update(f.id, f)
     else await evaluationApi.create(f)
     const period = `${dateLabel(f.start_date)} – ${dateLabel(f.end_date)}`
-    alert(`"${f.title}" is open ${period}.`, { title: modal.isEdit ? 'Evaluation updated' : 'Evaluation created', type: 'success' })
+    alert(`"${f.title}" เปิดประเมิน ${period}`, { title: modal.isEdit ? 'แก้ไขหัวข้อการประเมินแล้ว' : 'เพิ่มหัวข้อการประเมินแล้ว', type: 'success' })
     modal.close()
     evaluations.load()
   } catch (e) {
@@ -49,23 +49,23 @@ async function save() {
 </script>
 
 <template>
-  <PageShell title="Evaluations">
+  <PageShell title="หัวข้อการประเมิน">
     <template #actions>
-      <UButton label="Create evaluation" icon="i-lucide-plus" @click="modal.show()" />
+      <UButton label="เพิ่มหัวข้อการประเมิน" icon="i-lucide-plus" @click="modal.show()" />
     </template>
 
     <UAlert v-if="evaluations.error" color="error" variant="soft" :description="evaluations.error" />
 
-    <TableCard :rows="evaluations.rows" :columns="columns" :loading="evaluations.loading" label="evaluations">
+    <TableCard :rows="evaluations.rows" :columns="columns" :loading="evaluations.loading">
       <template #action="{ row }">
-        <RowMenu @edit="edit(row)" @delete="remove(row)" />
+        <UDropdownMenu :items="rowMenu({ edit: () => edit(row), remove: () => remove(row) })"><UButton icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
       </template>
     </TableCard>
 
-    <FormModal v-model:open="modal.open" :title="modal.isEdit ? 'Edit evaluation' : 'Create evaluation'" :error="modal.error" @submit="save">
-      <BaseField label="Evaluation topic" class="sm:col-span-2"><UInput v-model="modal.form.title" required /></BaseField>
-      <BaseField label="Start date"><UInput v-model="modal.form.start_date" type="date" required /></BaseField>
-      <BaseField label="End date"><UInput v-model="modal.form.end_date" type="date" required /></BaseField>
+    <FormModal v-model:open="modal.open" :title="modal.isEdit ? 'แก้ไขหัวข้อการประเมิน' : 'เพิ่มหัวข้อการประเมิน'" :error="modal.error" @submit="save">
+      <UFormField label="หัวข้อการประเมิน" class="sm:col-span-2"><UInput v-model="modal.form.title" required /></UFormField>
+      <UFormField label="วันเริ่มต้น"><UInput v-model="modal.form.start_date" type="date" required /></UFormField>
+      <UFormField label="วันสิ้นสุด"><UInput v-model="modal.form.end_date" type="date" required /></UFormField>
     </FormModal>
   </PageShell>
 </template>

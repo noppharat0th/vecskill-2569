@@ -3,8 +3,7 @@ const props = defineProps({
   rows: { type: Array, required: true },
   columns: { type: Array, required: true },
   loading: { type: Boolean, default: false },
-  label: { type: String, default: 'items' },
-  emptyText: { type: String, default: 'No data found.' },
+  emptyText: { type: String, default: 'ไม่พบข้อมูล' },
 })
 
 const search = ref('')
@@ -29,10 +28,10 @@ const filteredRows = computed(() => {
     <slot name="top" />
 
     <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 print:hidden">
-      <UInput v-model="search" icon="i-lucide-search" :placeholder="`Search ${label}…`" size="sm" class="w-full sm:max-w-xs" />
+      <UInput v-model="search" icon="i-lucide-search" placeholder="ค้นหา…" size="sm" class="w-full sm:max-w-xs" />
       <div class="flex items-center gap-2">
         <slot name="filters" />
-        <span class="muted">{{ filteredRows.length }} {{ label }}</span>
+        <span class="muted">{{ filteredRows.length }} รายการ</span>
       </div>
     </div>
 
@@ -46,7 +45,7 @@ const filteredRows = computed(() => {
 
         <tbody>
           <tr v-if="loading">
-            <td :colspan="columns.length" class="td text-center">Loading…</td>
+            <td :colspan="columns.length" class="td text-center">กำลังโหลด…</td>
           </tr>
 
           <tr v-else-if="filteredRows.length === 0">

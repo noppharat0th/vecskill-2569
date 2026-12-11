@@ -165,7 +165,7 @@ CREATE TABLE `levels` (
 -- Dumping data for table `levels`
 --
 
-INSERT INTO `levels` (`id`, `indic_id`, `level`, `description`) VALUES `
+INSERT INTO `levels` (`id`, `indic_id`, `level`, `description`) VALUES
 (1, 4, 1, 'd1'),
 (2, 4, 2, '15'),
 (3, 4, 3, 'd2'),

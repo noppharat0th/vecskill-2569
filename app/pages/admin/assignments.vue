@@ -15,15 +15,15 @@ watch(evalFilter, assignments.load)
 
 const evaluationOptions = computed(() => evaluations.rows.map(e => ({ label: e.title, value: e.id })))
 const userOptions = role => users.rows.filter(u => u.role === role).map(u => ({ label: `${fullName(u.fname, u.lname)} (@${u.username})`, value: u.id }))
-const positionOptions = ['ประธาน', 'กรรมการ', 'เลขานุการ']
+const positionOptions = ['ประธาน', 'กรรมการร่วม', 'กรรมการ', 'เลขานุการ']
 
 const columns = [
-  { key: 'evaluation_title', label: 'Evaluation topic' },
-  { key: 'evaluator', label: 'Evaluator', value: r => fullName(r.evaluator_fname, r.evaluator_lname, r.evaluator_username) },
-  { key: 'evaluatee', label: 'Evaluatee', value: r => fullName(r.evaluatee_fname, r.evaluatee_lname, r.evaluatee_username) },
-  { key: 'position', label: 'Position' },
-  { key: 'self_status', label: 'Self', value: r => statusLabel(r.self_status) },
-  { key: 'com_status', label: 'Evaluator', value: r => statusLabel(r.com_status) },
+  { key: 'evaluation_title', label: 'หัวข้อการประเมิน' },
+  { key: 'evaluator', label: 'กรรมการผู้ประเมิน', value: r => personName(r, 'evaluator') },
+  { key: 'evaluatee', label: 'ผู้รับการประเมิน', value: r => personName(r, 'evaluatee') },
+  { key: 'position', label: 'บทบาท' },
+  { key: 'self_progress', label: 'บันทึกตนเองแล้ว', value: r => r.self_progress + '%' },
+  { key: 'com_status', label: 'สถานะกรรมการ', value: r => comStatusLabel(r.com_status) },
   { key: 'action', label: '' },
 ]
 
@@ -39,7 +39,7 @@ async function save() {
   try {
     if (modal.isEdit) await assignmentApi.update(f.id, f)
     else await assignmentApi.create(f)
-    alert('Assignment saved.', { title: modal.isEdit ? 'Assignment updated' : 'Assignment created', type: 'success' })
+    alert('บันทึกการมอบหมายแล้ว', { title: modal.isEdit ? 'แก้ไขการมอบหมายแล้ว' : 'มอบหมายกรรมการแล้ว', type: 'success' })
     modal.close()
     assignments.load()
   } catch (e) {
@@ -48,51 +48,50 @@ async function save() {
 }
 
 async function remove(row) {
-  if (!await confirm('This assignment and its scores will be removed.', { title: 'Delete assignment?', type: 'error', okLabel: 'Delete' })) return
+  if (!await confirm('การมอบหมายนี้และคะแนนทั้งหมดจะถูกลบ', { title: 'ลบการมอบหมาย?', type: 'error', okLabel: 'ลบ' })) return
   try {
     await assignmentApi.remove(row.id)
-    alert('Assignment deleted.', { title: 'Deleted', type: 'success' })
+    alert('ลบการมอบหมายแล้ว', { title: 'ลบแล้ว', type: 'success' })
     assignments.load()
   } catch (e) {
-    alert(errMsg(e), { title: 'Delete failed', type: 'error' })
+    alert(errMsg(e), { title: 'ลบไม่สำเร็จ', type: 'error' })
   }
 }
 </script>
 
 <template>
-  <PageShell title="Assignments">
+  <PageShell title="มอบหมายกรรมการ">
     <template #actions>
-      <UButton label="Create assignment" icon="i-lucide-plus" @click="modal.show()" />
+      <UButton label="มอบหมายกรรมการ" icon="i-lucide-plus" @click="modal.show()" />
     </template>
 
     <UAlert v-if="assignments.error || evaluations.error || users.error" color="error" variant="soft"
       :description="assignments.error || evaluations.error || users.error" />
 
-    <TableCard :rows="assignments.rows" :columns="columns" :loading="assignments.loading" label="assignments">
+    <TableCard :rows="assignments.rows" :columns="columns" :loading="assignments.loading">
       <template #filters>
-        <USelect v-model="evalFilter" :items="evaluationOptions" placeholder="All evaluations" size="sm" class="w-56" />
+        <USelect v-model="evalFilter" :items="evaluationOptions" placeholder="ทุกหัวข้อการประเมิน" size="sm" class="w-56" />
         <UButton v-if="evalFilter" icon="i-lucide-x" size="xs" variant="ghost" @click="evalFilter = undefined" />
       </template>
-      <template #self_status="{ row, value }"><span :class="statusBadge(row.self_status)">{{ value }}</span></template>
       <template #com_status="{ row, value }"><span :class="statusBadge(row.com_status)">{{ value }}</span></template>
       <template #action="{ row }">
-        <RowMenu @edit="edit(row)" @delete="remove(row)" />
+        <UDropdownMenu :items="rowMenu({ edit: () => edit(row), remove: () => remove(row) })"><UButton icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
       </template>
     </TableCard>
 
-    <FormModal v-model:open="modal.open" :title="modal.isEdit ? 'Edit assignment' : 'Create assignment'" :error="modal.error" @submit="save">
-      <BaseField label="Evaluation" class="sm:col-span-2">
-        <USelect v-model="modal.form.eval_id" :items="evaluationOptions" placeholder="Select evaluation" />
-      </BaseField>
-      <BaseField label="Evaluator">
-        <USelect v-model="modal.form.evaluator_id" :items="userOptions('evaluator')" placeholder="Select evaluator" />
-      </BaseField>
-      <BaseField label="Evaluatee">
-        <USelect v-model="modal.form.evaluatee_id" :items="userOptions('evaluatee')" placeholder="Select evaluatee" />
-      </BaseField>
-      <BaseField label="Position" class="sm:col-span-2">
+    <FormModal v-model:open="modal.open" :title="modal.isEdit ? 'แก้ไขการมอบหมาย' : 'มอบหมายกรรมการ'" :error="modal.error" @submit="save">
+      <UFormField label="หัวข้อการประเมิน" class="sm:col-span-2">
+        <USelect v-model="modal.form.eval_id" :items="evaluationOptions" placeholder="เลือกหัวข้อการประเมิน" />
+      </UFormField>
+      <UFormField label="กรรมการผู้ประเมิน">
+        <USelect v-model="modal.form.evaluator_id" :items="userOptions('evaluator')" placeholder="เลือกกรรมการ" />
+      </UFormField>
+      <UFormField label="ผู้รับการประเมิน">
+        <USelect v-model="modal.form.evaluatee_id" :items="userOptions('evaluatee')" placeholder="เลือกผู้รับการประเมิน" />
+      </UFormField>
+      <UFormField label="บทบาท" class="sm:col-span-2">
         <USelect v-model="modal.form.position" :items="positionOptions" />
-      </BaseField>
+      </UFormField>
     </FormModal>
   </PageShell>
 </template>

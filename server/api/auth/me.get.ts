@@ -10,7 +10,7 @@ export default defineEventHandler(async (e) => {
     .select('id', 'fname', 'lname', 'username', 'role', 'is_reset')
     .first()
 
-  if (!user) throwError(404, 'User not found')
+  if (!user) throwError(404, 'ไม่พบผู้ใช้')
 
   return sendRes(user)
 })

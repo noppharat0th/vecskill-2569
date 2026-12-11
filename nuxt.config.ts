@@ -18,12 +18,6 @@ export default defineNuxtConfig({
     classSuffix: ''
   },
 
-  imports: {
-    dirs: [
-      'composables',
-      'composables/service'
-    ]
-  },
 
   runtimeConfig: {
     dbHost: process.env.DB_HOST,

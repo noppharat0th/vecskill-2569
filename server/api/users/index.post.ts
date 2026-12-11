@@ -7,12 +7,12 @@ export default defineEventHandler(async (e) => {
     reqFields([fname, lname, username, role])
 
     if (!['evaluator', 'evaluatee'].includes(role)) {
-        throwError(400, 'role is invalid')
+        throwError(400, 'บทบาทไม่ถูกต้อง')
     }
 
     const existing = await db<UserRow>('users').where({ username }).first()
     if (existing) {
-        throwError(409, 'username already exists')
+        throwError(409, 'ชื่อผู้ใช้นี้มีอยู่แล้ว')
     }
 
     const defaultPassword = password || '1234'

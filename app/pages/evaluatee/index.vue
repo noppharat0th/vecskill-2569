@@ -1,38 +1,44 @@
 <script setup>
 definePageMeta({ layout: 'dashboard' })
 
+// ผู้รับการประเมิน 1 คน อาจมีกรรมการหลายคนในหัวข้อเดียว -> เลือกตามหัวข้อการประเมิน
 const assignments = useList(() => assignmentApi.list())
-const assignId = ref('')
+const evalId = ref('')
 
-const options = computed(() => assignments.rows.map(a => ({
-  value: String(a.id),
-  label: `${a.evaluation_title} · ${fullName(a.evaluator_fname, a.evaluator_lname, a.evaluator_username)} (${a.position})`,
-})))
-const current = computed(() => assignments.rows.find(a => String(a.id) === assignId.value))
+const evaluationOptions = computed(() => {
+  const topics = new Map(assignments.rows.map(a => [String(a.eval_id), a.evaluation_title]))
+  return [...topics].map(([value, label]) => ({ value, label }))
+})
+const mine = computed(() => assignments.rows.filter(a => String(a.eval_id) === evalId.value))
+const assignId = computed(() => mine.value[0]?.id ?? '')
+const current = computed(() => mine.value[0])
 
 onMounted(async () => {
   await assignments.load()
-  assignId.value ||= options.value[0]?.value || ''
+  evalId.value ||= evaluationOptions.value[0]?.value || ''
 })
 
 const exportPdf = () => window.print()
 </script>
 
 <template>
-  <PageShell title="My assessment" :description="current ? `Evaluator: ${fullName(current.evaluator_fname, current.evaluator_lname)} · ${current.position}` : ''">
+  <PageShell title="การประเมินของฉัน" :description="current ? `${dateLabel(current.start_date)} – ${dateLabel(current.end_date)}` : ''">
     <template #actions>
-      <USelect v-model="assignId" :items="options" placeholder="No assignment" class="w-72 print:hidden" />
-      <UButton label="Export PDF" icon="i-lucide-file-down" class="print:hidden" @click="exportPdf" />
+      <USelect v-model="evalId" :items="evaluationOptions" placeholder="ยังไม่มีหัวข้อการประเมิน" class="w-72 print:hidden" />
+      <UButton label="ส่งออก PDF" icon="i-lucide-file-down" class="print:hidden" @click="exportPdf" />
     </template>
 
     <UAlert v-if="assignments.error" color="error" variant="soft" :description="assignments.error" />
-    <UAlert v-else-if="!assignments.loading && !assignments.rows.length" color="neutral" variant="soft" description="You have no assignments yet." />
+    <UAlert v-else-if="!assignments.loading && !assignments.rows.length" color="neutral" variant="soft" description="ยังไม่มีการประเมินสำหรับคุณ" />
 
-    <div v-if="current" class="flex gap-2 text-sm">
-      <span>Self: <span :class="statusBadge(current.self_status)">{{ statusLabel(current.self_status) }}</span></span>
-      <span>Evaluator: <span :class="statusBadge(current.com_status)">{{ statusLabel(current.com_status) }}</span></span>
+    <!-- กรรมการที่ประเมินเรา -->
+    <div v-if="mine.length" class="card flex flex-wrap gap-4 p-4 text-sm">
+      <span v-for="a in mine" :key="a.id">
+        {{ personName(a, 'evaluator') }} <span class="muted">({{ a.position }})</span>
+        <span class="ml-1" :class="statusBadge(a.com_status)">{{ comStatusLabel(a.com_status) }}</span>
+      </span>
     </div>
 
-    <AssessmentBoard :assign-id="assignId" mode="self" />
+    <AssessmentBoard :assign-id="assignId" mode="self" @changed="assignments.load" />
   </PageShell>
 </template>

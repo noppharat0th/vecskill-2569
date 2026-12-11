@@ -1,6 +1,6 @@
 <script setup>
 definePageMeta({ layout: false })
-useHead({ title: 'Set password · PersonSystem' })
+useHead({ title: 'ตั้งรหัสผ่าน · PersonSystem' })
 
 const { user, fetchMe, logout } = useAuth()
 const { alert } = useDialog()
@@ -22,11 +22,11 @@ async function submit() {
   error.value = ''
 
   if (form.newPassword !== form.confirmPassword) {
-    error.value = 'Passwords do not match.'
+    error.value = 'รหัสผ่านไม่ตรงกัน'
     return
   }
   if (form.newPassword === '1234') {
-    error.value = 'Choose a password other than the temporary password.'
+    error.value = 'ห้ามใช้รหัสผ่านชั่วคราว (1234)'
     return
   }
 
@@ -34,7 +34,7 @@ async function submit() {
   try {
     await userApi.setPassword(form)
     user.value.is_reset = 0
-    alert('Use your new password next time you sign in.', { title: 'Password updated', type: 'success' })
+    alert('ใช้รหัสผ่านใหม่ในการเข้าสู่ระบบครั้งถัดไป', { title: 'เปลี่ยนรหัสผ่านแล้ว', type: 'success' })
     navigateTo(homePath(user.value.role))
   } catch (e) {
     error.value = errMsg(e)
@@ -48,24 +48,24 @@ async function submit() {
     <section class="auth-box">
       <header class="mb-6">
         <UIcon name="i-lucide-key-round" class="size-8 text-amber-600" />
-        <h1 class="mt-3 text-xl font-semibold">Set a new password</h1>
-        <p class="muted">Your account is using a temporary password. Set a personal password to continue.</p>
+        <h1 class="mt-3 text-xl font-semibold">ตั้งรหัสผ่านใหม่</h1>
+        <p class="muted">บัญชีนี้ใช้รหัสผ่านชั่วคราว กรุณาตั้งรหัสผ่านใหม่ก่อนใช้งาน</p>
       </header>
 
       <UAlert v-if="error" class="mb-4" color="error" variant="soft" :description="error" />
 
       <form class="space-y-4" @submit.prevent="submit">
-        <BaseField label="New password">
+        <UFormField label="รหัสผ่านใหม่">
           <UInput v-model="form.newPassword" :type="showPassword ? 'text' : 'password'" required minlength="5" />
-        </BaseField>
-        <BaseField label="Confirm new password">
+        </UFormField>
+        <UFormField label="ยืนยันรหัสผ่านใหม่">
           <UInput v-model="form.confirmPassword" :type="showPassword ? 'text' : 'password'" required minlength="5" />
-        </BaseField>
-        <UCheckbox v-model="showPassword" label="Show password" />
-        <UButton type="submit" block :loading="loading">Update password</UButton>
+        </UFormField>
+        <UCheckbox v-model="showPassword" label="แสดงรหัสผ่าน" />
+        <UButton type="submit" block :loading="loading">เปลี่ยนรหัสผ่าน</UButton>
       </form>
 
-      <UButton class="mt-3" block variant="ghost" @click="logout">Sign out</UButton>
+      <UButton class="mt-3" block variant="ghost" @click="logout">ออกจากระบบ</UButton>
     </section>
   </main>
 </template>

@@ -5,7 +5,7 @@ defineProps({
   title: { type: String, required: true },
   description: { type: String, default: '' },
   error: { type: String, default: '' },
-  submitLabel: { type: String, default: 'Save' },
+  submitLabel: { type: String, default: 'บันทึก' },
 })
 
 defineEmits(['submit'])
@@ -26,7 +26,7 @@ defineEmits(['submit'])
           <slot />
 
           <footer class="flex justify-end gap-2 border-t border-gray-100 pt-4 sm:col-span-2">
-            <UButton label="Cancel" variant="ghost" @click="open = false" />
+            <UButton label="ยกเลิก" variant="ghost" @click="open = false" />
             <UButton :label="submitLabel" type="submit" />
           </footer>
         </form>
