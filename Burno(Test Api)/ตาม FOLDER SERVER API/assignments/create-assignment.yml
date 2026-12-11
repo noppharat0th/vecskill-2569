@@ -8,7 +8,7 @@ http:
   url: "{{BaseUrl}}/api/assignments/create-assignment"
   body:
     type: json
-    data: |-
+    data: |
       {
         "eval_id": 2,
         "evaluator_id": 4,

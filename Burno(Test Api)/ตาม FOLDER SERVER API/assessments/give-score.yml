@@ -11,7 +11,7 @@ http:
     data: |
       {
         "indic_id": 1,
-        "score": 5
+        "score": 2
       //   "hashIt": 1
       }
   auth: inherit
