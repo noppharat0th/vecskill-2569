@@ -10,7 +10,6 @@ onMounted(() => {
   assignments.load()
 })
 
-// ตัวเลขสรุป
 const countRole = role => users.rows.filter(u => u.role === role).length
 const stats = computed(() => [
   { label: 'ผู้รับการประเมิน', icon: 'i-lucide-users-round', value: countRole('evaluatee') },
@@ -18,7 +17,6 @@ const stats = computed(() => [
   { label: 'หัวข้อการประเมิน', icon: 'i-lucide-clipboard-check', value: evaluations.rows.length },
 ])
 
-// ความคืบหน้า แยกประเมินตนเอง / กรรมการ
 const statuses = ['completed', 'in_progress', null]
 const barColor = { completed: 'bg-emerald-500', in_progress: 'bg-blue-500', null: 'bg-gray-300' }
 const progress = computed(() => {

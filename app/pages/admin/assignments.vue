@@ -14,7 +14,7 @@ onMounted(() => {
 watch(evalFilter, assignments.load)
 
 const evaluationOptions = computed(() => evaluations.rows.map(e => ({ label: e.title, value: e.id })))
-const userOptions = role => users.rows.filter(u => u.role === role).map(u => ({ label: `${fullName(u.fname, u.lname)} (@${u.username})`, value: u.id }))
+const userOptions = role => users.rows.filter(u => u.role === role).map(u => ({ label: `${fullName(u.fname, u.lname)}`, value: u.id }))
 const positionOptions = ['ประธาน', 'กรรมการร่วม', 'กรรมการ', 'เลขานุการ']
 
 const columns = [

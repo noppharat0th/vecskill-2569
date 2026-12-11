@@ -25,6 +25,7 @@ const columns = [
 const typeOptions = [{ label: 'สเกลคะแนน 1–4', value: 'score' }, { label: 'มี / ไม่มี', value: 'boolean' }]
 const evidenceOptions = [{ label: 'แนบไฟล์ (PDF/รูปภาพ)', value: 'file' }, { label: 'ลิงก์ URL', value: 'url' }]
 
+// ระดับคะแนน 1–4 เป็นข้อความคงที่ แสดงอย่างเดียว ไม่ให้แก้ไข
 const defaultLevels = () => [
   { level: 1, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวังมาก' },
   { level: 2, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวัง' },
@@ -103,11 +104,11 @@ async function remove(row) {
       <UFormField label="หลักฐาน"><USelect v-model="modal.form.type_file" :items="evidenceOptions" /></UFormField>
       <UFormField label="รูปแบบการประเมิน" class="sm:col-span-2"><USelect v-model="modal.form.type" :items="typeOptions" :disabled="modal.isEdit" /></UFormField>
 
-      <template v-if="modal.form.type === 'score'">
-        <UFormField v-for="item in levels" :key="item.level" :label="'ระดับ ' + item.level" class="sm:col-span-2">
-          <UInput v-model="item.description" :disabled="modal.isEdit" required />
-        </UFormField>
-      </template>
+      <div v-if="modal.form.type === 'score'">
+        <template v-for="item in levels" :key="item.level">
+            <p class="text-xs">{{ item.description }}</p>
+        </template>
+      </div>
     </FormModal>
   </PageShell>
 </template>

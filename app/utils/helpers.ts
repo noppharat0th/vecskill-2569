@@ -75,7 +75,8 @@ export const rowMenu = (a: { edit?: () => any, reset?: () => any, remove?: () =>
 
 // ขั้นตอนของตัวชี้วัด 1 ข้อ ฝั่งผู้รับการประเมิน (ใช้แสดงความคืบหน้า 5.2.7)
 export const indicatorSteps = (row: any) => [
-  { label: 'ให้คะแนนตนเอง', done: scoreValue(row, 'self') != null },
-  { label: 'แนบหลักฐาน', done: !!row.evidence },
-  { label: 'เพิ่มรายละเอียด', done: row.details?.length > 0 },
+  { short: 'คะแนน', label: 'ให้คะแนนตนเอง', done: scoreValue(row, 'self') != null },
+  { short: 'หลักฐาน', label: 'แนบหลักฐาน', done: !!row.evidence },
+  { short: 'รายละเอียด', label: 'เพิ่มรายละเอียด', done: row.details?.length > 0 },
 ]
+

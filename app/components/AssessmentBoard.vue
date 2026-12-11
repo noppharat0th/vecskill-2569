@@ -57,8 +57,8 @@ function edit(row) {
 
 function scoreOptions(row) {
   if (!row) return []
-  if (row.type === 'boolean') return ['มี', 'ไม่มี']
-  return row.levels.map(l => ({ label: `${l.level} – ${l.description}`, value: l.level }))
+  if (row.type === 'boolean') return [{ label: 'มี', value: 'มี' }, { label: 'ไม่มี', value: 'ไม่มี' }]
+  return row.levels.map(l => ({ label: `ระดับ ${l.level}`, description: l.description, value: l.level }))
 }
 
 async function save() {
@@ -72,6 +72,9 @@ async function save() {
     if (props.mode === 'self') {
       if (row.type_file === 'url' && file_url && file_url !== row.evidence?.file_url) await indicatorApi.saveEvidenceUrl(row.id, file_url)
       if (row.type_file === 'file' && file) await indicatorApi.saveEvidenceFile(row.id, file)
+      // รายละเอียดที่พิมพ์ไว้แต่ยังไม่กด "เพิ่ม" ให้บันทึกไปด้วย
+      const detail = modal.form.newDetail?.trim()
+      if (detail) await assessmentApi.addDetail(props.assignId, row.id, detail)
     }
     alert(`บันทึก "${row.name}" แล้ว`, { title: 'บันทึกแล้ว', type: 'success' })
     modal.close()
@@ -104,7 +107,13 @@ async function removeDetail(detail) {
   }
 }
 
+function clearFile() {
+  modal.form.file = null
+  fileInput.value.value = ''
+}
+
 async function removeEvidence() {
+  if (!await confirm('ไฟล์หรือลิงก์หลักฐานนี้จะถูกลบ', { title: 'ลบหลักฐาน?', type: 'error', okLabel: 'ลบ' })) return
   try {
     await indicatorApi.removeEvidence(modal.form.row.id)
     modal.form.file_url = ''
@@ -182,12 +191,21 @@ async function submit() {
         </div>
       </template>
       <template #steps="{ row }">
-        <div class="flex gap-1">
-          <UTooltip v-for="step in indicatorSteps(row)" :key="step.label" :text="step.label">
-            <span class="flex size-5 items-center justify-center rounded-full" :class="step.done ? 'bg-gray-900 text-white' : 'border-2 border-gray-200'">
-              <UIcon v-if="step.done" name="i-lucide-check" class="size-3" />
-            </span>
-          </UTooltip>
+        <!-- track 3 ขั้น: เขียว = ทำแล้ว, เทา = ยังไม่ทำ -->
+        <div class="w-max">
+          <div class="flex items-start">
+            <template v-for="(step, i) in indicatorSteps(row)" :key="step.label">
+              <div v-if="i" class="mt-2.5 h-0.5 w-5" :class="step.done && indicatorSteps(row)[i - 1].done ? 'bg-green-600' : 'bg-gray-200'" />
+              <UTooltip :text="`${step.label}: ${step.done ? 'ทำแล้ว' : 'ยังไม่ทำ'}`">
+                <div class="flex w-14 flex-col items-center gap-1">
+                  <span class="flex size-5 items-center justify-center rounded-full" :class="step.done ? 'bg-green-600 text-white' : 'border-2 border-gray-300 bg-white'">
+                    <UIcon v-if="step.done" name="i-lucide-check" class="size-3" />
+                  </span>
+                  <span class="text-[11px] leading-none" :class="step.done ? 'text-green-700' : 'text-gray-400'">{{ step.short }}</span>
+                </div>
+              </UTooltip>
+            </template>
+          </div>
         </div>
       </template>
       <template #evidence="{ row }">
@@ -231,54 +249,84 @@ async function submit() {
 
     <!-- ฟอร์มรายตัวชี้วัด -->
     <FormModal v-model:open="modal.open" :title="modal.form.row?.name || 'การประเมิน'" :description="modal.form.row?.description" :error="modal.error" @submit="save">
-      <!-- กรรมการ: ข้อมูลจากผู้รับการประเมิน -->
-      <dl v-if="mode === 'com' && modal.form.row" class="info-box sm:col-span-2">
-        <dt>คะแนนประเมินตนเอง</dt>
-        <dd>{{ scoreText(modal.form.row, 'self') }}</dd>
-        <dt>หลักฐาน</dt>
-        <dd>
-          <a v-if="evidenceLink(modal.form.row.evidence)" :href="evidenceLink(modal.form.row.evidence)" target="_blank" class="break-all text-blue-600 underline">{{ evidenceName(modal.form.row.evidence) }}</a>
-          <span v-else class="text-gray-500">ไม่มีหลักฐาน</span>
-        </dd>
-        <dt>รายละเอียดประกอบ</dt>
-        <dd>
-          <ul v-if="modal.form.row.details?.length" class="list-disc pl-4">
-            <li v-for="d in modal.form.row.details" :key="d.id">{{ d.detail }}</li>
-          </ul>
-          <span v-else class="text-gray-500">ไม่มีรายละเอียด</span>
-        </dd>
-      </dl>
+      <template v-if="modal.form.row">
+        <!-- กรรมการ: ข้อมูลจากผู้รับการประเมิน -->
+        <section v-if="mode === 'com'" class="space-y-2 sm:col-span-2">
+          <h3 class="subtitle">ข้อมูลจากผู้รับการประเมิน</h3>
+          <dl class="info-box">
+            <dt>คะแนนประเมินตนเอง</dt>
+            <dd>{{ scoreText(modal.form.row, 'self') }}</dd>
+            <dt>หลักฐาน</dt>
+            <dd>
+              <a v-if="evidenceLink(modal.form.row.evidence)" :href="evidenceLink(modal.form.row.evidence)" target="_blank" class="break-all text-blue-600 underline">{{ evidenceName(modal.form.row.evidence) }}</a>
+              <span v-else class="text-gray-500">ไม่มีหลักฐาน</span>
+            </dd>
+            <dt>รายละเอียดประกอบ</dt>
+            <dd>
+              <ol v-if="modal.form.row.details?.length" class="list-decimal pl-4">
+                <li v-for="d in modal.form.row.details" :key="d.id">{{ d.detail }}</li>
+              </ol>
+              <span v-else class="text-gray-500">ไม่มีรายละเอียด</span>
+            </dd>
+          </dl>
+        </section>
 
-      <UFormField :label="mode === 'self' ? 'คะแนนประเมินตนเอง' : 'คะแนนจากกรรมการ'" class="sm:col-span-2">
-        <USelect v-model="modal.form.score" :items="scoreOptions(modal.form.row)" placeholder="เลือกคะแนน" />
-      </UFormField>
+        <!-- 1. คะแนน -->
+        <section class="space-y-2 sm:col-span-2">
+          <h3 class="subtitle">{{ mode === 'self' ? '1. คะแนนประเมินตนเอง' : 'คะแนนจากกรรมการ' }} <span class="text-red-500">*</span></h3>
+          <p class="muted">เลือกระดับที่ตรงกับผลการปฏิบัติงานจริง</p>
+          <URadioGroup v-model="modal.form.score" :items="scoreOptions(modal.form.row)" variant="card" :ui="{ item: 'py-2.5' }" />
+        </section>
 
-      <template v-if="mode === 'self'">
-        <UFormField v-if="modal.form.row?.type_file === 'url'" label="ลิงก์หลักฐาน" class="sm:col-span-2">
-          <UInput v-model="modal.form.file_url" placeholder="https://" />
-        </UFormField>
-        <UFormField v-else label="ไฟล์หลักฐาน (PDF / รูปภาพ)" class="sm:col-span-2">
-          <input ref="fileInput" type="file" accept=".pdf,image/*" class="hidden" @change="modal.form.file = $event.target.files[0] || null">
-          <div class="flex flex-wrap items-center gap-3">
-            <UButton label="เลือกไฟล์" icon="i-lucide-upload" variant="outline" @click="fileInput.click()" />
-            <span class="text-sm text-gray-600">{{ modal.form.file?.name || modal.form.row?.evidence?.file_path || 'ยังไม่ได้เลือกไฟล์' }}</span>
-          </div>
-        </UFormField>
-        <UButton v-if="modal.form.row?.evidence" label="ลบหลักฐาน" icon="i-lucide-trash-2" color="error" variant="ghost"
-          class="justify-self-start" @click="removeEvidence" />
+        <template v-if="mode === 'self'">
+          <!-- 2. หลักฐาน -->
+          <section class="space-y-2 sm:col-span-2">
+            <h3 class="subtitle">2. หลักฐาน</h3>
+            <template v-if="modal.form.row.type_file === 'url'">
+              <p class="muted">วางลิงก์ที่กรรมการเปิดดูได้ เช่น Google Drive</p>
+              <UInput v-model="modal.form.file_url" icon="i-lucide-link" placeholder="https://" class="w-full" />
+              <div v-if="modal.form.row.evidence" class="flex gap-3 text-xs">
+                <a :href="evidenceLink(modal.form.row.evidence)" target="_blank" class="text-blue-600 underline">เปิดลิงก์ที่บันทึกไว้</a>
+                <button type="button" class="text-red-600 hover:underline" @click="removeEvidence">ลบลิงก์</button>
+              </div>
+            </template>
+            <template v-else>
+              <p class="muted">ไฟล์ PDF หรือรูปภาพ 1 ไฟล์ (เลือกใหม่จะแทนที่ไฟล์เดิม)</p>
+              <input ref="fileInput" type="file" accept=".pdf,image/*" class="hidden" @change="modal.form.file = $event.target.files[0] || null">
+              <div v-if="modal.form.file || modal.form.row.evidence" class="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
+                <UIcon :name="modal.form.file ? 'i-lucide-file-up' : 'i-lucide-file-check'" class="size-6 shrink-0" :class="modal.form.file ? 'text-blue-600' : 'text-green-600'" />
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm">{{ modal.form.file?.name || modal.form.row.evidence.file_path }}</p>
+                  <p class="muted">{{ modal.form.file ? 'ไฟล์ใหม่ จะอัปโหลดเมื่อกดบันทึก' : 'อัปโหลดแล้ว' }}</p>
+                </div>
+                <UButton v-if="!modal.form.file" icon="i-lucide-eye" label="เปิด" size="xs" variant="ghost" :to="evidenceLink(modal.form.row.evidence)" target="_blank" />
+                <UButton icon="i-lucide-repeat" label="เปลี่ยน" size="xs" variant="outline" @click="fileInput.click()" />
+                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" aria-label="ลบ" @click="modal.form.file ? clearFile() : removeEvidence()" />
+              </div>
+              <button v-else type="button" class="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed border-gray-200 p-5 text-sm text-gray-500 transition hover:border-gray-400 hover:bg-gray-50" @click="fileInput.click()">
+                <UIcon name="i-lucide-upload" class="size-6" />
+                <span>คลิกเพื่อเลือกไฟล์</span>
+              </button>
+            </template>
+          </section>
 
-        <UFormField label="รายละเอียดประกอบการประเมิน (เพิ่มได้หลายรายการ)" class="sm:col-span-2">
-          <ul class="space-y-1">
-            <li v-for="d in modal.form.row?.details" :key="d.id" class="flex items-start justify-between gap-2 rounded bg-gray-50 px-2 py-1 text-sm">
-              <span>{{ d.detail }}</span>
-              <UButton icon="i-lucide-x" size="xs" variant="ghost" @click="removeDetail(d)" />
-            </li>
-          </ul>
-          <div class="mt-2 flex gap-2">
-            <UInput v-model="modal.form.newDetail" placeholder="พิมพ์รายละเอียด…" class="flex-1" @keydown.enter.prevent="addDetail" />
-            <UButton label="เพิ่ม" icon="i-lucide-plus" variant="outline" @click="addDetail" />
-          </div>
-        </UFormField>
+          <!-- 3. รายละเอียด -->
+          <section class="space-y-2 sm:col-span-2">
+            <h3 class="subtitle">3. รายละเอียดประกอบ</h3>
+            <p class="muted">อธิบายสิ่งที่ทำ เพิ่มได้หลายข้อ (พิมพ์แล้วกด Enter หรือปุ่ม "เพิ่ม")</p>
+            <ol v-if="modal.form.row.details?.length" class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+              <li v-for="(d, i) in modal.form.row.details" :key="d.id" class="group flex items-start gap-2 px-3 py-2 text-sm">
+                <span class="w-5 shrink-0 text-gray-400">{{ i + 1 }}.</span>
+                <span class="flex-1 break-words">{{ d.detail }}</span>
+                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" class="opacity-50 group-hover:opacity-100" aria-label="ลบรายละเอียด" @click="removeDetail(d)" />
+              </li>
+            </ol>
+            <div class="flex gap-2">
+              <UInput v-model="modal.form.newDetail" placeholder="พิมพ์รายละเอียด…" class="flex-1" @keydown.enter.prevent="addDetail" />
+              <UButton label="เพิ่ม" icon="i-lucide-plus" variant="outline" :disabled="!modal.form.newDetail?.trim()" @click="addDetail" />
+            </div>
+          </section>
+        </template>
       </template>
     </FormModal>
   </div>

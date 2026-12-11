@@ -1,12 +1,31 @@
 <script setup lang="ts">
 const expanded = useState<boolean>('dashboard-sidebar-expanded', () => true)
-const { user, logout } = useAuth()
+const { user, logout, fetchMe } = useAuth()
+const { alert } = useDialog()
 
 const roleLabel = roleText
 const displayName = computed(() => fullName(user.value?.fname, user.value?.lname, user.value?.username))
 const initials = computed(() => ((user.value?.fname?.[0] ?? '') + (user.value?.lname?.[0] ?? '')).toUpperCase() || '?')
 
-// เมนูตาม role (+ หน้าโปรไฟล์ทุก role)
+// ข้อมูลส่วนตัว (5.2.2): กดที่ avatar เพื่อเปิด modal แก้ไข
+const profile = reactive({ open: false, error: '', form: { fname: '', lname: '', username: '' } })
+function openProfile() {
+  const { fname = '', lname = '', username = '' } = user.value ?? {}
+  Object.assign(profile, { open: true, error: '', form: { fname, lname, username } })
+}
+async function saveProfile() {
+  profile.error = ''
+  try {
+    await userApi.update(user.value!.id, profile.form)
+    await fetchMe()
+    profile.open = false
+    alert('บันทึกข้อมูลส่วนตัวแล้ว', { title: 'บันทึกแล้ว', type: 'success' })
+  } catch (e) {
+    profile.error = errMsg(e)
+  }
+}
+
+// เมนูตาม role
 const menus: Record<string, { label: string, icon: string, to: string }[]> = {
   admin: [
     { label: 'ภาพรวม', icon: 'i-lucide-home', to: '/admin' },
@@ -22,7 +41,7 @@ const menus: Record<string, { label: string, icon: string, to: string }[]> = {
 const sections = computed(() => {
   const items = menus[user.value?.role ?? '']
   if (!items) return []
-  return [{ title: 'เมนู', items: [...items, { label: 'ข้อมูลส่วนตัว', icon: 'i-lucide-user-round', to: '/profile' }] }]
+  return [{ title: 'เมนู', items }]
 })
 </script>
 
@@ -84,12 +103,18 @@ const sections = computed(() => {
     </nav>
 
     <div class="border-t border-gray-100 pt-3">
-      <div class="flex items-center gap-2.5 rounded-lg px-2 py-2" :class="expanded ? '' : 'justify-center'">
-        <span v-if="expanded" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold text-white">{{ initials }}</span>
-        <div v-if="expanded" class="min-w-0 flex-1">
-          <p class="truncate text-xs font-medium text-gray-800">{{ displayName }}</p>
-          <p class="truncate text-[11px] text-gray-500">{{ roleLabel[user?.role] }} · @{{ user?.username }}</p>
-        </div>
+      <div class="flex items-center gap-2.5 rounded-lg px-2 py-2" :class="expanded ? '' : 'flex-col justify-center'">
+        <UTooltip v-if="expanded" text="ข้อมูลส่วนตัว">
+          <button type="button" class="-m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left hover:bg-gray-50" @click="openProfile">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-xs font-medium text-gray-800">{{ displayName }}</span>
+              <span class="block truncate text-[11px] text-gray-500">{{ roleLabel[user?.role] }}</span>
+            </span>
+          </button>
+        </UTooltip>
+        <UTooltip v-if="!expanded" text="ข้อมูลส่วนตัว" :content="{ side: 'right' }">
+          <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold text-white" aria-label="ข้อมูลส่วนตัว" @click="openProfile">{{ initials }}</button>
+        </UTooltip>
         <UTooltip v-if="!expanded" text="ออกจากระบบ" :content="{ side: 'right' }">
           <button
             type="button"
@@ -115,5 +140,12 @@ const sections = computed(() => {
     <div class="min-w-0 flex-1">
       <slot />
     </div>
+
+    <FormModal v-model:open="profile.open" title="ข้อมูลส่วนตัว" description="แก้ไขข้อมูลส่วนตัวเบื้องต้น" :error="profile.error" @submit="saveProfile">
+      <UFormField label="ชื่อ"><UInput v-model="profile.form.fname" required class="w-full" /></UFormField>
+      <UFormField label="นามสกุล"><UInput v-model="profile.form.lname" required class="w-full" /></UFormField>
+      <UFormField label="ชื่อผู้ใช้" class="sm:col-span-2"><UInput v-model="profile.form.username" required class="w-full" /></UFormField>
+      <UButton label="เปลี่ยนรหัสผ่าน" icon="i-lucide-key-round" variant="link" class="justify-self-start px-0 sm:col-span-2" to="/change-password" @click="profile.open = false" />
+    </FormModal>
   </div>
 </template>
