@@ -5,29 +5,22 @@ import { reqAuth } from '~~/server/utils/auth'
 import { db } from '~~/server/utils/db'
 import { exist, sendRes, throwError } from '~~/server/utils/functions'
 
-// แนบหลักฐาน: type_file = url -> body { file_url } , type_file = file -> multipart field "file"
 export default defineEventHandler(async (e) => {
     const indic_id = e.context.params?.indic_id
     const user_id = reqAuth(e).id
-    const indic = await exist<IndicatorRow>('indicators', { id: indic_id })
+    const { type_file } = await exist<IndicatorRow>('indicators', { id: indic_id })
+    let file_path = null, file_url = null
 
-    let file_path: string | null = null
-    let file_url: string | null = null
-
-    if (indic.type_file === 'url') {
-        file_url = (await readBody(e))?.file_url
-        if (!file_url) throwError(400, 'กรุณาระบุลิงก์หลักฐาน')
+    if (type_file === 'url') {
+        if (!(file_url = (await readBody(e))?.file_url)) throwError(400, 'กรุณาระบุลิงก์หลักฐาน')
     } else {
-        const file = (await readMultipartFormData(e))?.find(f => f.name === 'file' && f.filename)
-        if (!file) throwError(400, 'กรุณาแนบไฟล์หลักฐาน')
+        const f = (await readMultipartFormData(e))?.find(f => f.name === 'file' && f.filename)
+        if (!f) throwError(400, 'กรุณาแนบไฟล์หลักฐาน')
         const dir = join(process.cwd(), 'public', 'uploads')
         await mkdir(dir, { recursive: true })
-        file_path = `${Date.now()}${extname(file.filename!)}`
-        await writeFile(join(dir, file_path), file.data)
+        await writeFile(join(dir, file_path = `${Date.now()}${extname(f.filename!)}`), f.data)
     }
 
-    await db('evidence').where({ indic_id, user_id }).delete()
-    await db('evidence').insert({ indic_id, user_id, file_path, file_url })
-
+    await db('evidence').insert({ indic_id, user_id, file_path, file_url }).onConflict(['indic_id', 'user_id']).merge()
     return sendRes('แนบหลักฐานสำเร็จ')
 })
