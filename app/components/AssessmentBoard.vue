@@ -43,16 +43,35 @@ const columns = computed(() => [
   { key: 'self', label: 'คะแนนประเมินตนเอง', value: r => scoreText(r, 'self') },
   { key: 'com', label: 'คะแนนจากกรรมการ', value: r => scoreText(r, 'com') },
   { key: 'evidence', label: 'หลักฐาน' },
-  ...(props.mode === 'view' || locked.value ? [] : [{ key: 'action', label: '' }]),
+  ...(props.mode === 'self' ? [{ key: 'action', label: '' }] : []),
 ])
 
-// ---------- ฟอร์มให้คะแนนรายตัวชี้วัด ----------
+// ---------- ให้คะแนนในตาราง (กดแล้วบันทึกทันที) ----------
+const savingId = ref(null)
+const canScore = (col) => col === who.value && props.mode !== 'view' && !locked.value
+
+async function quickScore(row, value) {
+  if (savingId.value) return
+  savingId.value = row.id
+  try {
+    await source.value.giveScore(props.assignId, row.type === 'score'
+      ? { indic_id: row.id, score: value }
+      : { indic_id: row.id, hashIt: value })
+    row[row.type === 'score' ? `${who.value}_score` : `${who.value}_bool`] = value
+    emit('changed')
+  } catch (e) {
+    alert(errMsg(e), { title: 'บันทึกคะแนนไม่สำเร็จ', type: 'error' })
+  }
+  savingId.value = null
+}
+const levelText = (row, col) => row.levels?.find(l => l.level === scoreValue(row, col))?.description
+
+// ---------- ฟอร์มหลักฐาน + รายละเอียด (ผู้รับการประเมิน) ----------
 const who = computed(() => props.mode === 'self' ? 'self' : 'com')
 const modal = useFormModal(() => ({ row: null, score: undefined, file_url: '', file: null, newDetail: '' }))
 
 function edit(row) {
-  const current = row.type === 'score' ? row[`${who.value}_score`] : row[`${who.value}_bool`]
-  modal.show({ row, score: current ?? undefined, file_url: row.evidence?.file_url || '', file: null, newDetail: '' })
+  modal.show({ row, file_url: row.evidence?.file_url || '', file: null, newDetail: '' })
 }
 
 function scoreOptions(row) {
@@ -62,14 +81,9 @@ function scoreOptions(row) {
 }
 
 async function save() {
-  const { row, score, file_url, file } = modal.form
+  const { row, file_url, file } = modal.form
   try {
-    if (score !== undefined && score !== null && score !== '') {
-      await source.value.giveScore(props.assignId, row.type === 'score'
-        ? { indic_id: row.id, score: Number(score) }
-        : { indic_id: row.id, hashIt: score })
-    }
-    if (props.mode === 'self') {
+    {
       if (row.type_file === 'url' && file_url && file_url !== row.evidence?.file_url) await indicatorApi.saveEvidenceUrl(row.id, file_url)
       if (row.type_file === 'file' && file) await indicatorApi.saveEvidenceFile(row.id, file)
       // รายละเอียดที่พิมพ์ไว้แต่ยังไม่กด "เพิ่ม" ให้บันทึกไปด้วย
@@ -208,6 +222,26 @@ async function submit() {
           </div>
         </div>
       </template>
+      <!-- คะแนน: ปุ่ม 1–4 หรือ มี/ไม่มี กดแล้วบันทึกทันที / ดูอย่างเดียวถ้าไม่ใช่คอลัมน์ของตัวเอง -->
+      <template v-for="col in ['self', 'com']" :key="col" #[col]="{ row }">
+        <div v-if="canScore(col)" class="w-max max-w-52 whitespace-normal">
+          <div class="flex gap-1.5">
+            <UTooltip v-for="opt in scoreOptions(row)" :key="opt.value" :text="opt.description || opt.label">
+              <button type="button" :disabled="savingId === row.id"
+                class="h-8 rounded-full border text-sm transition disabled:opacity-50"
+                :class="[row.type === 'score' ? 'w-8' : 'px-3', scoreValue(row, col) === opt.value ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-900']"
+                @click="quickScore(row, opt.value)">
+                {{ row.type === 'score' ? opt.value : opt.label }}
+              </button>
+            </UTooltip>
+          </div>
+          <p class="mt-1 text-[11px] leading-tight text-gray-500">{{ savingId === row.id ? 'กำลังบันทึก…' : levelText(row, col) || (scoreValue(row, col) == null ? 'ยังไม่ประเมิน' : '') }}</p>
+        </div>
+        <div v-else class="max-w-52 whitespace-normal">
+          <p>{{ scoreText(row, col) }}</p>
+          <p v-if="levelText(row, col)" class="text-[11px] leading-tight text-gray-500">{{ levelText(row, col) }}</p>
+        </div>
+      </template>
       <template #evidence="{ row }">
         <a v-if="evidenceLink(row.evidence)" :href="evidenceLink(row.evidence)" target="_blank" class="text-blue-600 underline">
           {{ row.evidence.file_url ? 'เปิดลิงก์' : 'เปิดไฟล์' }}
@@ -215,7 +249,7 @@ async function submit() {
         <span v-else class="muted">ไม่มีหลักฐาน</span>
       </template>
       <template #action="{ row }">
-        <UButton :label="mode === 'self' ? 'ประเมินตนเอง' : 'ให้คะแนน'" size="xs" variant="outline" class="print:hidden" @click="edit(row)" />
+        <UButton label="หลักฐาน / รายละเอียด" icon="i-lucide-paperclip" size="xs" variant="outline" class="print:hidden" @click="edit(row)" />
       </template>
     </TableCard>
 
@@ -250,38 +284,10 @@ async function submit() {
     <!-- ฟอร์มรายตัวชี้วัด -->
     <FormModal v-model:open="modal.open" :title="modal.form.row?.name || 'การประเมิน'" :description="modal.form.row?.description" :error="modal.error" @submit="save">
       <template v-if="modal.form.row">
-        <!-- กรรมการ: ข้อมูลจากผู้รับการประเมิน -->
-        <section v-if="mode === 'com'" class="space-y-2 sm:col-span-2">
-          <h3 class="subtitle">ข้อมูลจากผู้รับการประเมิน</h3>
-          <dl class="info-box">
-            <dt>คะแนนประเมินตนเอง</dt>
-            <dd>{{ scoreText(modal.form.row, 'self') }}</dd>
-            <dt>หลักฐาน</dt>
-            <dd>
-              <a v-if="evidenceLink(modal.form.row.evidence)" :href="evidenceLink(modal.form.row.evidence)" target="_blank" class="break-all text-blue-600 underline">{{ evidenceName(modal.form.row.evidence) }}</a>
-              <span v-else class="text-gray-500">ไม่มีหลักฐาน</span>
-            </dd>
-            <dt>รายละเอียดประกอบ</dt>
-            <dd>
-              <ol v-if="modal.form.row.details?.length" class="list-decimal pl-4">
-                <li v-for="d in modal.form.row.details" :key="d.id">{{ d.detail }}</li>
-              </ol>
-              <span v-else class="text-gray-500">ไม่มีรายละเอียด</span>
-            </dd>
-          </dl>
-        </section>
-
-        <!-- 1. คะแนน -->
-        <section class="space-y-2 sm:col-span-2">
-          <h3 class="subtitle">{{ mode === 'self' ? '1. คะแนนประเมินตนเอง' : 'คะแนนจากกรรมการ' }} <span class="text-red-500">*</span></h3>
-          <p class="muted">เลือกระดับที่ตรงกับผลการปฏิบัติงานจริง</p>
-          <URadioGroup v-model="modal.form.score" :items="scoreOptions(modal.form.row)" variant="card" :ui="{ item: 'py-2.5' }" />
-        </section>
-
         <template v-if="mode === 'self'">
-          <!-- 2. หลักฐาน -->
+          <!-- 1. หลักฐาน -->
           <section class="space-y-2 sm:col-span-2">
-            <h3 class="subtitle">2. หลักฐาน</h3>
+            <h3 class="subtitle">1. หลักฐาน</h3>
             <template v-if="modal.form.row.type_file === 'url'">
               <p class="muted">วางลิงก์ที่กรรมการเปิดดูได้ เช่น Google Drive</p>
               <UInput v-model="modal.form.file_url" icon="i-lucide-link" placeholder="https://" class="w-full" />
@@ -310,9 +316,9 @@ async function submit() {
             </template>
           </section>
 
-          <!-- 3. รายละเอียด -->
+          <!-- 2. รายละเอียด -->
           <section class="space-y-2 sm:col-span-2">
-            <h3 class="subtitle">3. รายละเอียดประกอบ</h3>
+            <h3 class="subtitle">2. รายละเอียดประกอบ</h3>
             <p class="muted">อธิบายสิ่งที่ทำ เพิ่มได้หลายข้อ (พิมพ์แล้วกด Enter หรือปุ่ม "เพิ่ม")</p>
             <ol v-if="modal.form.row.details?.length" class="divide-y divide-gray-100 rounded-lg border border-gray-200">
               <li v-for="(d, i) in modal.form.row.details" :key="d.id" class="group flex items-start gap-2 px-3 py-2 text-sm">

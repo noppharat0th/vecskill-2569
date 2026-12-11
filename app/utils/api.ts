@@ -60,7 +60,7 @@ export const assignmentApi = {
 // การประเมินของแต่ละ assignment
 export const assessmentApi = {
   detail: (assignId: Id) => api.get(`/assignments/${assignId}/assessments`),
-  giveScore: (assignId: Id, body: { indic_id: Id, score?: number, hashIt?: string }) => api.post(`/assignments/${assignId}/assessments`, body),
+  giveScore: (assignId: Id, body: { indic_id: Id, score?: number, hashIt?: string }) => api.post(`/assessments/${assignId}/give-score`, body),
   addDetail: (assignId: Id, indic_id: Id, detail: string) => api.post(`/assignments/${assignId}/details`, { indic_id, detail }),
   removeDetail: (assignId: Id, detailId: Id) => api.delete(`/assignments/${assignId}/details/${detailId}`),
   saveReview: (assignId: Id, body: { comment?: string, sign_file?: string }) => api.put(`/assignments/${assignId}/review`, body),
