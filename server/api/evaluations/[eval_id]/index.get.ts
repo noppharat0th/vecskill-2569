@@ -3,7 +3,7 @@ import { db } from '~~/server/utils/db'
 import { exist, sendRes } from '~~/server/utils/functions'
 
 export default defineEventHandler(async (e) => {
-    const id = e.context.params?.id
+    const id = e.context.params?.eval_id
 
     await exist<EvaluationRow>('evaluations', { id })
 

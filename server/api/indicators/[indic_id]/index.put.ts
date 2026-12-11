@@ -3,7 +3,7 @@ import { db } from '~~/server/utils/db'
 import { exist, sendRes, throwError } from '~~/server/utils/functions'
 
 export default defineEventHandler(async (e) => {
-    const id = e.context.params?.id
+    const id = e.context.params?.indic_id
     const { eval_id, name, description, weight, type, type_file } = await readBody(e)
 
     await exist<IndicatorRow>('indicators', { id })

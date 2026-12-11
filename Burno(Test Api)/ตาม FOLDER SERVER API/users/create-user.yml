@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/users/create-user"
+  url: "{{BaseUrl}}/api/users"
   body:
     type: json
     data: |2-

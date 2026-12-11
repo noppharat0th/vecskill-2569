@@ -20,6 +20,7 @@ const sections = computed(() => {
     { label: 'Evaluations', icon: 'i-lucide-clipboard-check', to: '/admin/evaluations' },
     { label: 'Indicators', icon: 'i-lucide-chart-no-axes-column-increasing', to: '/admin/indicators' },
     { label: 'Assignments', icon: 'i-lucide-list-checks', to: '/admin/assignments' },
+    { label: 'Reports', icon: 'i-lucide-file-chart-column', to: '/admin/reports' },
   ] }]
 })
 </script>

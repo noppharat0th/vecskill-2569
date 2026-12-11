@@ -24,3 +24,29 @@ export const dateInput = (value: any) => {
   if (!date) return String(value ?? '').slice(0, 10)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 }
+
+// คะแนนของตัวชี้วัด 1 ข้อ (score 1-4 เทียบกับน้ำหนัก, boolean มี = เต็มน้ำหนัก) ใช้แสดงผลเท่านั้น
+export const indicatorPoints = (row: any, who: 'self' | 'com') => {
+  if (row.type === 'score') {
+    const s = row[`${who}_score`]
+    return s ? (Number(s) / 4) * Number(row.weight) : 0
+  }
+  return row[`${who}_bool`] === 'มี' ? Number(row.weight) : 0
+}
+
+export const totalPercent = (rows: any[], who: 'self' | 'com') => {
+  const weight = rows.reduce((sum, r) => sum + Number(r.weight || 0), 0)
+  if (!weight) return 0
+  return Math.round((rows.reduce((sum, r) => sum + indicatorPoints(r, who), 0) / weight) * 100)
+}
+
+export const scoreText = (row: any, who: 'self' | 'com') =>
+  (row.type === 'score' ? row[`${who}_score`] : row[`${who}_bool`]) ?? '—'
+
+export const statusLabel = (s?: string | null) =>
+  s === 'completed' ? 'Completed' : s === 'in_progress' ? 'In progress' : 'Not started'
+
+export const statusBadge = (s?: string | null) =>
+  s === 'completed' ? 'badge-green' : s === 'in_progress' ? 'badge-blue' : 'badge-gray'
+
+export const evidenceLink = (ev: any) => ev?.file_url || (ev?.file_path ? `/uploads/${ev.file_path}` : '')

@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{BaseUrl}}/auth/me"
+  url: "{{BaseUrl}}/api/auth/me"
   auth: inherit
 
 settings:

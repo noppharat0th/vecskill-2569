@@ -6,7 +6,7 @@ import { db } from '~~/server/utils/db'
 export default defineEventHandler(async (e) => {
     const userId = reqAuth(e).id
     const role = reqAuth(e).role
-    const id = Number(e.context.params?.id)
+    const id = Number(e.context.params?.user_id)
     const { fname, lname, username, password } = await readBody(e)
 
     if (role !== 'admin' && userId !== id)

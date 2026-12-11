@@ -3,7 +3,7 @@ import { db } from '~~/server/utils/db'
 import { EvaluationRow } from '~~/server/types/db'
 
 export default defineEventHandler(async (e) => {
-    const id = e.context.params?.id
+    const id = e.context.params?.eval_id
     const { title, start_date, end_date } = await readBody(e)
 
     const start = new Date(start_date)

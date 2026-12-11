@@ -11,7 +11,18 @@ const columns = [
 ]
 
 const modal = useFormModal(() => ({ title: '', start_date: '', end_date: '' }))
-const { alert } = useDialog()
+const { confirm, alert } = useDialog()
+
+async function remove(row) {
+  if (!await confirm(`"${row.title}" will be removed permanently.`, { title: 'Delete evaluation?', type: 'error', okLabel: 'Delete' })) return
+  try {
+    await evaluationApi.remove(row.id)
+    alert(`"${row.title}" was deleted.`, { title: 'Evaluation deleted', type: 'success' })
+    evaluations.load()
+  } catch (e) {
+    alert(errMsg(e), { title: 'Delete failed', type: 'error' })
+  }
+}
 
 function edit(row) {
   modal.show({ ...row, start_date: dateInput(row.start_date), end_date: dateInput(row.end_date) })
@@ -47,7 +58,7 @@ async function save() {
 
     <TableCard :rows="evaluations.rows" :columns="columns" :loading="evaluations.loading" label="evaluations">
       <template #action="{ row }">
-        <RowMenu @edit="edit(row)" />
+        <RowMenu @edit="edit(row)" @delete="remove(row)" />
       </template>
     </TableCard>
 
