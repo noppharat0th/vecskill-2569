@@ -5,7 +5,7 @@ const evaluations = useList(evaluationApi.list)
 onMounted(evaluations.load)
 
 const columns = [
-  { key: 'title', label: 'หัวข้อการประเมิน' },
+  { key: 'title', label: 'หัวข้อการประเมิน', wrap: true },
   { key: 'period', label: 'ช่วงเวลาการประเมิน', value: row => dateLabel(row.start_date) + ' – ' + dateLabel(row.end_date) },
   { key: 'action', label: '' },
 ]
@@ -58,7 +58,7 @@ async function save() {
 
     <TableCard :rows="evaluations.rows" :columns="columns" :loading="evaluations.loading">
       <template #action="{ row }">
-        <UDropdownMenu :items="rowMenu({ edit: () => edit(row), remove: () => remove(row) })"><UButton icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
+        <UDropdownMenu :items="rowMenu({ edit: () => edit(row), remove: () => remove(row) })"><UButton color="neutral" icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
       </template>
     </TableCard>
 

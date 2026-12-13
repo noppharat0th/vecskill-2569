@@ -6,7 +6,7 @@ const props = defineProps({
   description: { type: String, default: '' },
   error: { type: String, default: '' },
   submitLabel: { type: String, default: 'บันทึก' },
-  // @submit ของ parent (รองรับ async) -> ปุ่มบันทึกจะหมุนและกดซ้ำไม่ได้ระหว่างบันทึก
+  cancelLabel: { type: String, default: 'ยกเลิก' },
   onSubmit: { type: Function, default: null },
 })
 
@@ -25,7 +25,6 @@ async function submit() {
 <template>
   <UModal v-model:open="open">
     <template #content>
-      <!-- หัว/ท้ายอยู่กับที่ เนื้อหาเลื่อนได้ (จอเล็กไม่ล้น) -->
       <form class="flex max-h-[90vh] flex-col" @submit.prevent="submit">
         <header class="border-b border-gray-100 px-6 py-4">
           <h2 class="title">{{ title }}</h2>
@@ -38,7 +37,7 @@ async function submit() {
         </div>
 
         <footer class="flex justify-end gap-2 border-t border-gray-100 px-6 py-3">
-          <UButton label="ยกเลิก" color="neutral" variant="outline" :disabled="saving" @click="open = false" />
+          <UButton :label="cancelLabel" color="neutral" variant="outline" :disabled="saving" @click="open = false" />
           <UButton :label="submitLabel" type="submit" icon="i-lucide-check" :loading="saving" />
         </footer>
       </form>

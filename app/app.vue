@@ -1,9 +1,8 @@
 <script setup>
-// global confirm dialog (useDialog)
 const { dialog, close } = useDialog()
 
 const styles = {
-  info: { icon: 'i-lucide-info', circle: 'bg-blue-50 text-blue-600', button: 'neutral' },
+  info: { icon: 'i-lucide-info', circle: 'bg-orange-50 text-orange-600', button: 'neutral' },
   success: { icon: 'i-lucide-circle-check', circle: 'bg-emerald-50 text-emerald-600', button: 'neutral' },
   warning: { icon: 'i-lucide-triangle-alert', circle: 'bg-amber-50 text-amber-600', button: 'neutral' },
   error: { icon: 'i-lucide-circle-x', circle: 'bg-red-50 text-red-600', button: 'error' },
@@ -31,7 +30,7 @@ function onOpenChange(open) {
           <p class="mt-1 text-sm text-gray-500">{{ dialog.message }}</p>
   
           <div class="mt-6 flex gap-2">
-            <UButton :label="dialog.cancelLabel" variant="outline" block @click="close(false)" />
+            <UButton color="neutral" :label="dialog.cancelLabel" variant="outline" block @click="close(false)" />
             <UButton :label="dialog.okLabel" :color="style.button" block @click="close(true)" />
           </div>
         </div>

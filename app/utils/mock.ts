@@ -1,5 +1,3 @@
-// Mock data ฝั่ง frontend สำหรับทดสอบหน้า Evaluator (ไม่ยิง API / ไม่แตะ DB)
-// เปิด/ปิด: เปลี่ยนค่า MOCK_EVALUATOR เป็น true / false
 export const MOCK_EVALUATOR = false
 
 const levels = (indic_id: number) => [
@@ -23,7 +21,6 @@ const assignments: any[] = [
   { id: 103, eval_id: 1, evaluation_title: '[MOCK] ประเมินทักษะครู 2569', evaluator_id: 1, evaluatee_id: 13, evaluatee_fname: 'นภา', evaluatee_lname: 'แสงทอง', evaluatee_username: 'napa', position: 'กรรมการ', self_status: null, com_status: null },
 ]
 
-// คะแนนต่อ assignment: key = indic_id
 type Score = { self_score?: number | null, self_bool?: string | null, com_score?: number | null, com_bool?: string | null, evidence?: any }
 const scores: Record<number, Record<number, Score>> = {
   101: {

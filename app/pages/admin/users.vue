@@ -11,7 +11,7 @@ const columns = [
   { key: 'role', label: 'บทบาท' },
   { key: 'action', label: '' },
 ]
-const roleBadge = { admin: 'badge-gray', evaluator: 'badge-blue', evaluatee: 'badge-violet' }
+const roleBadge = { admin: 'badge-gray', evaluator: 'badge-orange', evaluatee: 'badge-gray' }
 const roleOptions = ['evaluatee', 'evaluator'].map(value => ({ label: roleText[value], value }))
 
 const modal = useFormModal(() => ({ fname: '', lname: '', username: '', password: '', role: 'evaluatee' }))
@@ -70,7 +70,7 @@ async function remove(user) {
     <TableCard :rows="users.rows" :columns="columns" :loading="users.loading">
       <template #role="{ value }"><span :class="roleBadge[value]">{{ roleText[value] }}</span></template>
       <template #action="{ row }">
-        <UDropdownMenu :items="rowMenu({ edit: () => modal.show(row), reset: () => resetPassword(row), remove: () => remove(row) })"><UButton icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
+        <UDropdownMenu :items="rowMenu({ edit: () => modal.show(row), reset: () => resetPassword(row), remove: () => remove(row) })"><UButton color="neutral" icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
       </template>
     </TableCard>
 

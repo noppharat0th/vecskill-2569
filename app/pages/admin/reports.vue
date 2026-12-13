@@ -1,78 +1,72 @@
 <script setup>
 definePageMeta({ layout: 'dashboard' })
 
-// รายงาน: สรุปรายกรรมการ / รายผู้รับการประเมิน (5.1.10 – 5.1.13)
 const filters = reactive({ eval_id: undefined, evaluator_id: undefined, evaluatee_id: undefined })
 const evaluations = useList(evaluationApi.list)
 const users = useList(userApi.list)
 const assignments = useList(() => assignmentApi.list({ ...filters }))
-const assignId = ref('')
 
 onMounted(() => {
   evaluations.load()
   users.load()
   assignments.load()
 })
-watch(filters, () => {
-  assignId.value = ''
-  assignments.load()
-})
+watch(filters, assignments.load)
 
 const evaluationOptions = computed(() => evaluations.rows.map(e => ({ label: e.title, value: e.id })))
 const userOptions = role => users.rows.filter(u => u.role === role).map(u => ({ label: fullName(u.fname, u.lname, u.username), value: u.id }))
+const hasFilter = computed(() => Object.values(filters).some(v => v != null))
+const clearFilters = () => Object.assign(filters, { eval_id: undefined, evaluator_id: undefined, evaluatee_id: undefined })
 
 const columns = [
-  { key: 'evaluation_title', label: 'หัวข้อการประเมิน' },
   { key: 'evaluatee', label: 'ผู้รับการประเมิน', value: r => personName(r, 'evaluatee') },
-  { key: 'evaluator', label: 'กรรมการผู้ประเมิน', value: r => personName(r, 'evaluator') },
-  { key: 'position', label: 'บทบาท' },
-  { key: 'self_progress', label: 'บันทึกตนเองแล้ว', value: r => r.self_progress + '%' },
-  { key: 'self_percent', label: 'คะแนนประเมินตนเอง', value: r => r.self_percent + '%' },
-  { key: 'com_percent', label: 'คะแนนจากกรรมการ', value: r => r.com_percent + '%' },
-  { key: 'com_status', label: 'สถานะ', value: r => comStatusLabel(r.com_status) },
+  { key: 'evaluator', label: 'กรรมการผู้ประเมิน', value: r => `${personName(r, 'evaluator')} (${r.position})` },
+  { key: 'evaluation_title', label: 'หัวข้อการประเมิน', wrap: true },
+  { key: 'self_progress', label: 'บันทึกข้อมูลแล้ว', value: r => r.self_progress + '%', center: true },
+  { key: 'self_percent', label: 'คะแนนตนเอง', value: r => r.self_percent + '%', center: true },
+  { key: 'com_percent', label: 'คะแนนกรรมการ', value: r => r.com_percent + '%', center: true },
+  { key: 'com_status', label: 'สถานะกรรมการ', value: r => comStatusLabel(r.com_status) },
   { key: 'action', label: '' },
 ]
 
-// ค่าเฉลี่ยของรายการที่กรองอยู่
-const average = key => assignments.rows.length
-  ? Math.round(assignments.rows.reduce((sum, r) => sum + Number(r[key]), 0) / assignments.rows.length)
-  : 0
-
-const current = computed(() => assignments.rows.find(a => String(a.id) === assignId.value))
+const current = ref(null)
 const print = () => window.print()
 </script>
 
 <template>
-  <PageShell title="รายงาน" :description="current ? `${current.evaluation_title} · ${personName(current, 'evaluatee')} ← ${personName(current, 'evaluator')} (${current.position})` : 'ผลการประเมินรายกรรมการและรายผู้รับการประเมิน'">
-    <template #actions>
-      <UButton v-if="current" label="ย้อนกลับ" icon="i-lucide-arrow-left" variant="outline" class="print:hidden" @click="assignId = ''" />
-      <UButton label="พิมพ์" icon="i-lucide-printer" class="print:hidden" @click="print" />
-    </template>
-
+  <PageShell title="รายงาน" description="ผลการประเมินรายกรรมการและรายผู้รับการประเมิน">
     <UAlert v-if="evaluations.error || assignments.error" color="error" variant="soft" :description="evaluations.error || assignments.error" />
 
-    <!-- รายงานรายบุคคล -->
-    <AssessmentBoard v-if="current" :assign-id="assignId" mode="view" />
+    <TableCard :rows="assignments.rows" :columns="columns" :loading="assignments.loading">
+      <template #top>
+        <div class="grid gap-2 border-b border-gray-100 p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <USelect v-model="filters.eval_id" :items="evaluationOptions" placeholder="ทุกหัวข้อการประเมิน" />
+          <USelect v-model="filters.evaluator_id" :items="userOptions('evaluator')" placeholder="กรรมการทุกคน" />
+          <USelect v-model="filters.evaluatee_id" :items="userOptions('evaluatee')" placeholder="ผู้รับการประเมินทุกคน" />
+          <UButton label="ล้าง" icon="i-lucide-x" variant="ghost" color="neutral" :disabled="!hasFilter" @click="clearFilters" />
+        </div>
+      </template>
+      <template #self_progress="{ row }">
+        <div class="flex items-center justify-center gap-2">
+          <UProgress :model-value="row.self_progress" size="xs" class="w-16" />
+          <span>{{ row.self_progress }}%</span>
+        </div>
+      </template>
+      <template #com_status="{ row, value }"><span :class="statusBadge(row.com_status)">{{ value }}</span></template>
+      <template #action="{ row }">
+        <UButton label="ดูรายงาน" size="xs" variant="outline" color="neutral" @click="current = row" />
+      </template>
+    </TableCard>
 
-    <template v-else>
-      <div class="card grid gap-3 p-4 sm:grid-cols-3 print:hidden">
-        <USelect v-model="filters.eval_id" :items="evaluationOptions" placeholder="ทุกหัวข้อการประเมิน" />
-        <USelect v-model="filters.evaluator_id" :items="userOptions('evaluator')" placeholder="กรรมการทุกคน" />
-        <USelect v-model="filters.evaluatee_id" :items="userOptions('evaluatee')" placeholder="ผู้รับการประเมินทุกคน" />
-      </div>
-
-      <section class="grid gap-4 sm:grid-cols-3">
-        <div class="card p-4"><p class="muted">เฉลี่ยการบันทึกข้อมูลตนเอง</p><p class="big-number">{{ average('self_progress') }}%</p></div>
-        <div class="card p-4"><p class="muted">เฉลี่ยคะแนนประเมินตนเอง</p><p class="big-number">{{ average('self_percent') }}%</p></div>
-        <div class="card p-4"><p class="muted">เฉลี่ยคะแนนจากกรรมการ</p><p class="big-number">{{ average('com_percent') }}%</p></div>
-      </section>
-
-      <TableCard :rows="assignments.rows" :columns="columns" :loading="assignments.loading">
-        <template #com_status="{ row, value }"><span :class="statusBadge(row.com_status)">{{ value }}</span></template>
-        <template #action="{ row }">
-          <UButton label="ดูรายงาน" size="xs" variant="outline" class="print:hidden" @click="assignId = String(row.id)" />
-        </template>
-      </TableCard>
-    </template>
+    <UModal :open="!!current" :title="current ? `รายงานผลการประเมิน: ${personName(current, 'evaluatee')}` : ''"
+      :description="current ? `${current.evaluation_title} · กรรมการ ${personName(current, 'evaluator')} (${current.position})` : ''"
+      :ui="{ content: 'sm:max-w-6xl', body: 'bg-[#f7f8fa]', footer: 'print:hidden', close: 'print:hidden' }" @update:open="v => { if (!v) current = null }">
+      <template #body>
+        <AssessmentBoard v-if="current" :assign-id="current.id" mode="view" />
+      </template>
+      <template #footer>
+        <UButton label="พิมพ์" icon="i-lucide-printer" variant="outline" color="neutral" class="ml-auto" @click="print" />
+      </template>
+    </UModal>
   </PageShell>
 </template>

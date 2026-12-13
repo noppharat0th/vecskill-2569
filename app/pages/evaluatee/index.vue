@@ -1,7 +1,6 @@
 <script setup>
 definePageMeta({ layout: 'dashboard' })
 
-// ผู้รับการประเมิน 1 คน อาจมีกรรมการหลายคนในหัวข้อเดียว -> เลือกตามหัวข้อการประเมิน
 const assignments = useList(() => assignmentApi.list())
 const evalId = ref('')
 
@@ -31,7 +30,6 @@ const exportPdf = () => window.print()
     <UAlert v-if="assignments.error" color="error" variant="soft" :description="assignments.error" />
     <UAlert v-else-if="!assignments.loading && !assignments.rows.length" color="neutral" variant="soft" description="ยังไม่มีการประเมินสำหรับคุณ" />
 
-    <!-- กรรมการที่ประเมินเรา -->
     <div v-if="mine.length" class="card flex flex-wrap gap-4 p-4 text-sm">
       <span v-for="a in mine" :key="a.id">
         {{ personName(a, 'evaluator') }} <span class="muted">({{ a.position }})</span>
@@ -39,6 +37,6 @@ const exportPdf = () => window.print()
       </span>
     </div>
 
-    <AssessmentBoard :assign-id="assignId" mode="self" @changed="assignments.load" />
+    <AssessmentBoard :assign-id="assignId" mode="self" :start="current?.start_date" :end="current?.end_date" @changed="assignments.load" />
   </PageShell>
 </template>

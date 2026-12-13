@@ -65,7 +65,7 @@ async function submit() {
         <UButton type="submit" block :loading="loading">เปลี่ยนรหัสผ่าน</UButton>
       </form>
 
-      <UButton class="mt-3" block variant="ghost" @click="logout">ออกจากระบบ</UButton>
+      <UButton color="neutral" class="mt-3" block variant="ghost" @click="logout">ออกจากระบบ</UButton>
     </section>
   </main>
 </template>

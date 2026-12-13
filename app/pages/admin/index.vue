@@ -33,7 +33,6 @@ const progress = computed(() => {
   }))
 })
 
-// งานของกรรมการแต่ละคน
 const workload = computed(() => {
   const byEvaluator = {}
   for (const a of assignments.rows) {
@@ -53,9 +52,6 @@ const columns = [
 
 <template>
   <PageShell title="ภาพรวม">
-    <template #actions>
-      <UButton label="เพิ่มหัวข้อการประเมิน" icon="i-lucide-plus" to="/admin/evaluations" />
-    </template>
 
     <UAlert v-if="users.error || evaluations.error || assignments.error" color="error" variant="soft"
       :description="users.error || evaluations.error || assignments.error" />
@@ -64,7 +60,7 @@ const columns = [
       <div v-for="s in stats" :key="s.label" class="card p-4">
         <div class="flex items-center gap-2">
           <UIcon :name="s.icon" class="size-4 text-gray-600" />
-          <span class="subtitle">{{ s.label }}</span>
+          <span class="text-sm text-gray-600">{{ s.label }}</span>
         </div>
         <p class="big-number">{{ s.value }}</p>
       </div>
@@ -75,7 +71,6 @@ const columns = [
         <template #top>
           <div class="flex items-center justify-between px-4 pt-3">
             <h2 class="subtitle">งานของกรรมการแต่ละคน</h2>
-            <UButton label="มอบหมายกรรมการ" variant="outline" size="xs" to="/admin/assignments" />
           </div>
         </template>
         <template #progress="{ value }">

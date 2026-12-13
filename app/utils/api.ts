@@ -1,4 +1,3 @@
-// HTTP helper + API ของทุก resource (รวมไว้ไฟล์เดียว)
 import type { User } from '~~/shared/types/user'
 import type { Evaluation } from '~~/shared/types/evaluation'
 import type { Indicator } from '~~/shared/types/indicator'
@@ -57,7 +56,6 @@ export const assignmentApi = {
   remove: (id: Id) => api.delete(`/assignments/${id}`),
 }
 
-// การประเมินของแต่ละ assignment
 export const assessmentApi = {
   detail: (assignId: Id) => api.get(`/assignments/${assignId}/assessments`),
   giveScore: (assignId: Id, body: { indic_id: Id, score?: number, hashIt?: string }) => api.post(`/assessments/${assignId}/give-score`, body),

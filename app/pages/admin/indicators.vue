@@ -15,8 +15,8 @@ onMounted(async () => {
 watch(evalId, indicators.load)
 
 const columns = [
-  { key: 'name', label: 'ตัวชี้วัด' },
-  { key: 'description', label: 'รายละเอียด' },
+  { key: 'name', label: 'ตัวชี้วัด', wrap: true },
+  { key: 'description', label: 'รายละเอียด', wrap: true },
   { key: 'weight', label: 'น้ำหนัก' },
   { key: 'type', label: 'รูปแบบการประเมิน' },
   { key: 'type_file', label: 'หลักฐาน' },
@@ -25,7 +25,6 @@ const columns = [
 const typeOptions = [{ label: 'สเกลคะแนน 1–4', value: 'score' }, { label: 'มี / ไม่มี', value: 'boolean' }]
 const evidenceOptions = [{ label: 'แนบไฟล์ (PDF/รูปภาพ)', value: 'file' }, { label: 'ลิงก์ URL', value: 'url' }]
 
-// ระดับคะแนน 1–4 เป็นข้อความคงที่ แสดงอย่างเดียว ไม่ให้แก้ไข
 const defaultLevels = () => [
   { level: 1, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวังมาก' },
   { level: 2, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวัง' },
@@ -89,11 +88,11 @@ async function remove(row) {
 
     <TableCard :rows="indicators.rows" :columns="columns" :loading="indicators.loading">
       <template #type="{ value }">
-        <span :class="value === 'score' ? 'badge-violet' : 'badge-blue'">{{ value === 'score' ? 'สเกลคะแนน 1–4' : 'มี / ไม่มี' }}</span>
+        <span :class="value === 'score' ? 'badge-orange' : 'badge-gray'">{{ value === 'score' ? 'สเกลคะแนน 1–4' : 'มี / ไม่มี' }}</span>
       </template>
       <template #type_file="{ value }">{{ value === 'file' ? 'แนบไฟล์ (PDF/รูปภาพ)' : 'ลิงก์ URL' }}</template>
       <template #action="{ row }">
-        <UDropdownMenu :items="rowMenu({ edit: () => open(row), remove: () => remove(row) })"><UButton icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
+        <UDropdownMenu :items="rowMenu({ edit: () => open(row), remove: () => remove(row) })"><UButton color="neutral" icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
       </template>
     </TableCard>
 

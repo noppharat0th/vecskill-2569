@@ -7,7 +7,6 @@ const roleLabel = roleText
 const displayName = computed(() => fullName(user.value?.fname, user.value?.lname, user.value?.username))
 const initials = computed(() => ((user.value?.fname?.[0] ?? '') + (user.value?.lname?.[0] ?? '')).toUpperCase() || '?')
 
-// ข้อมูลส่วนตัว (5.2.2): กดที่ avatar เพื่อเปิด modal แก้ไข
 const profile = reactive({ open: false, error: '', form: { fname: '', lname: '', username: '' } })
 function openProfile() {
   const { fname = '', lname = '', username = '' } = user.value ?? {}
@@ -25,7 +24,6 @@ async function saveProfile() {
   }
 }
 
-// เมนูตาม role
 const menus: Record<string, { label: string, icon: string, to: string }[]> = {
   admin: [
     { label: 'ภาพรวม', icon: 'i-lucide-home', to: '/admin' },
@@ -48,7 +46,7 @@ const sections = computed(() => {
 <template>
   <div class="flex min-h-screen w-full bg-[#f7f8fa]">
     <aside
-        class="sticky top-0 flex h-screen shrink-0 flex-col border-r border-gray-200 bg-white px-2.5 py-3 transition-[width] duration-300 ease-in-out"
+        class="sticky top-0 flex h-screen shrink-0 flex-col print:hidden border-r border-gray-200 bg-white px-2.5 py-3 transition-[width] duration-300 ease-in-out"
     :class="expanded ? 'w-56' : 'w-[60px]'"
     aria-label="เมนูหลัก"
   >
@@ -77,7 +75,7 @@ const sections = computed(() => {
 
     <nav class="flex-1 space-y-6 overflow-y-auto overflow-x-hidden">
       <section v-for="section in sections" :key="section.title">
-        <p v-if="expanded" class="mb-2 px-2 text-[10px] font-semibold tracking-[0.12em] text-gray-400">
+        <p v-if="expanded" class="mb-2 px-2 text-[10px] text-gray-600">
           {{ section.title }}
         </p>
         <div class="space-y-1">
@@ -113,7 +111,7 @@ const sections = computed(() => {
           </button>
         </UTooltip>
         <UTooltip v-if="!expanded" text="ข้อมูลส่วนตัว" :content="{ side: 'right' }">
-          <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold text-white" aria-label="ข้อมูลส่วนตัว" @click="openProfile">{{ initials }}</button>
+          <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] text-white" aria-label="ข้อมูลส่วนตัว" @click="openProfile">{{ initials }}</button>
         </UTooltip>
         <UTooltip v-if="!expanded" text="ออกจากระบบ" :content="{ side: 'right' }">
           <button

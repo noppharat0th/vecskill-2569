@@ -1,17 +1,16 @@
 <script setup>
-// ตารางการประเมินของ 1 assignment
-// mode: 'self' = ผู้รับการประเมิน, 'com' = กรรมการ, 'view' = admin ดูรายงาน
 const props = defineProps({
   assignId: { type: [String, Number], default: '' },
   mode: { type: String, default: 'view' },
-  mock: { type: Boolean, default: false }, // ใช้ mock data ฝั่ง frontend (utils/mock.ts)
+  mock: { type: Boolean, default: false },
+  start: { type: [String, Date], default: '' },
+  end: { type: [String, Date], default: '' },
 })
 const emit = defineEmits(['changed'])
 
 const source = computed(() => props.mock ? mockEvaluator : assessmentApi)
 const { alert, confirm } = useDialog()
 
-// ---------- โหลดข้อมูล ----------
 const data = ref({ indicators: [], review: null, submitted: false, reviews: [] })
 const loading = ref(false)
 const error = ref('')
@@ -33,22 +32,30 @@ watch(() => props.assignId, load, { immediate: true })
 
 const rows = computed(() => data.value.indicators)
 const locked = computed(() => props.mode === 'com' && data.value.submitted)
+
+const today = dateInput(new Date())
+const closedText = computed(() => {
+  if (props.mode === 'view' || !props.start || !props.end) return ''
+  if (today < dateInput(props.start)) return `ยังไม่ถึงช่วงการประเมิน (เริ่ม ${dateLabel(props.start)})`
+  if (today > dateInput(props.end)) return `ปิดการประเมินแล้ว (สิ้นสุด ${dateLabel(props.end)}) ดูข้อมูลได้อย่างเดียว`
+  return ''
+})
+const readonly = computed(() => locked.value || !!closedText.value)
+const comLeft = computed(() => rows.value.filter(r => scoreValue(r, 'com') == null).length)
 const doneCount = computed(() => rows.value.filter(r => indicatorSteps(r).every(s => s.done)).length)
 
-// ---------- ตาราง ----------
 const columns = computed(() => [
   { key: 'name', label: 'ตัวชี้วัด' },
   { key: 'weight', label: 'น้ำหนัก' },
-  ...(props.mode === 'self' ? [{ key: 'steps', label: 'ความคืบหน้า' }] : []),
+  ...(props.mode === 'self' ? [{ key: 'steps', label: 'ความคืบหน้า', center: true }] : []),
   { key: 'self', label: 'คะแนนประเมินตนเอง', value: r => scoreText(r, 'self') },
   { key: 'com', label: 'คะแนนจากกรรมการ', value: r => scoreText(r, 'com') },
   { key: 'evidence', label: 'หลักฐาน' },
   ...(props.mode === 'self' ? [{ key: 'action', label: '' }] : []),
 ])
 
-// ---------- ให้คะแนนในตาราง (กดแล้วบันทึกทันที) ----------
 const savingId = ref(null)
-const canScore = (col) => col === who.value && props.mode !== 'view' && !locked.value
+const canScore = (col) => col === who.value && props.mode !== 'view' && !readonly.value
 
 async function quickScore(row, value) {
   if (savingId.value) return
@@ -66,12 +73,11 @@ async function quickScore(row, value) {
 }
 const levelText = (row, col) => row.levels?.find(l => l.level === scoreValue(row, col))?.description
 
-// ---------- ฟอร์มหลักฐาน + รายละเอียด (ผู้รับการประเมิน) ----------
 const who = computed(() => props.mode === 'self' ? 'self' : 'com')
-const modal = useFormModal(() => ({ row: null, score: undefined, file_url: '', file: null, newDetail: '' }))
+const modal = useFormModal(() => ({ row: null, file_url: '', newDetail: '' }))
 
 function edit(row) {
-  modal.show({ row, file_url: row.evidence?.file_url || '', file: null, newDetail: '' })
+  modal.show({ row, file_url: row.evidence?.file_url || '', newDetail: '' })
 }
 
 function scoreOptions(row) {
@@ -81,16 +87,11 @@ function scoreOptions(row) {
 }
 
 async function save() {
-  const { row, file_url, file } = modal.form
+  const { row, file_url } = modal.form
   try {
-    {
-      if (row.type_file === 'url' && file_url && file_url !== row.evidence?.file_url) await indicatorApi.saveEvidenceUrl(row.id, file_url)
-      if (row.type_file === 'file' && file) await indicatorApi.saveEvidenceFile(row.id, file)
-      // รายละเอียดที่พิมพ์ไว้แต่ยังไม่กด "เพิ่ม" ให้บันทึกไปด้วย
-      const detail = modal.form.newDetail?.trim()
-      if (detail) await assessmentApi.addDetail(props.assignId, row.id, detail)
-    }
-    alert(`บันทึก "${row.name}" แล้ว`, { title: 'บันทึกแล้ว', type: 'success' })
+    if (row.type_file === 'url' && file_url && file_url !== row.evidence?.file_url) await indicatorApi.saveEvidenceUrl(row.id, file_url)
+    const detail = modal.form.newDetail?.trim()
+    if (detail) await assessmentApi.addDetail(props.assignId, row.id, detail)
     modal.close()
     await load()
     emit('changed')
@@ -99,7 +100,24 @@ async function save() {
   }
 }
 
-// รายละเอียดประกอบ (ผู้รับการประเมิน เพิ่มได้หลายรายการ)
+const uploading = ref(false)
+async function saveEvidence(fileOrUrl) {
+  const row = modal.form.row
+  modal.error = ''
+  uploading.value = true
+  try {
+    if (typeof fileOrUrl === 'string') await indicatorApi.saveEvidenceUrl(row.id, fileOrUrl)
+    else await indicatorApi.saveEvidenceFile(row.id, fileOrUrl)
+    await refreshModalRow()
+    emit('changed')
+    alert('บันทึกหลักฐานแล้ว', { type: 'success' })
+  } catch (e) {
+    modal.error = errMsg(e)
+  }
+  uploading.value = false
+  if (fileInput.value) fileInput.value.value = ''
+}
+
 async function addDetail() {
   const text = modal.form.newDetail.trim()
   if (!text) return
@@ -107,6 +125,7 @@ async function addDetail() {
     await assessmentApi.addDetail(props.assignId, modal.form.row.id, text)
     modal.form.newDetail = ''
     await refreshModalRow()
+    emit('changed')
   } catch (e) {
     modal.error = errMsg(e)
   }
@@ -121,17 +140,13 @@ async function removeDetail(detail) {
   }
 }
 
-function clearFile() {
-  modal.form.file = null
-  fileInput.value.value = ''
-}
-
 async function removeEvidence() {
   if (!await confirm('ไฟล์หรือลิงก์หลักฐานนี้จะถูกลบ', { title: 'ลบหลักฐาน?', type: 'error', okLabel: 'ลบ' })) return
   try {
     await indicatorApi.removeEvidence(modal.form.row.id)
     modal.form.file_url = ''
     await refreshModalRow()
+    emit('changed')
   } catch (e) {
     modal.error = errMsg(e)
   }
@@ -142,8 +157,7 @@ async function refreshModalRow() {
   modal.form.row = rows.value.find(r => r.id === modal.form.row.id)
 }
 
-// ---------- ความคิดเห็นสรุป + ลงนาม + ยืนยันส่ง (กรรมการ) ----------
-const review = reactive({ comment: '', sign_file: '' }) // sign_file = ชื่อผู้ลงนาม (ข้อความ)
+const review = reactive({ comment: '', sign_file: '' })
 const fileInput = ref(null)
 
 async function saveReview() {
@@ -158,6 +172,10 @@ async function saveReview() {
 }
 
 async function submit() {
+  if (comLeft.value) {
+    alert(`ยังไม่ได้ให้คะแนนอีก ${comLeft.value} ข้อ จาก ${rows.value.length} ข้อ`, { title: 'ให้คะแนนให้ครบก่อนส่งผล', type: 'warning' })
+    return
+  }
   if (!await confirm('หลังยืนยันแล้วจะแก้ไขคะแนน ความคิดเห็น และลายเซ็นไม่ได้อีก', { title: 'ยืนยันและส่งผลการประเมิน?', okLabel: 'ยืนยันส่งผล' })) return
   try {
     await source.value.saveReview(props.assignId, { ...review })
@@ -174,13 +192,13 @@ async function submit() {
 <template>
   <div class="space-y-4">
     <UAlert v-if="error" color="error" variant="soft" :description="error" />
+    <UAlert v-if="closedText" color="warning" variant="soft" icon="i-lucide-calendar-x" :description="closedText" class="print:hidden" />
 
-    <!-- สรุปภาพรวม -->
     <section class="grid gap-4 sm:grid-cols-3">
       <div class="card p-4">
-        <p class="muted">{{ mode === 'self' ? 'ตัวชี้วัดที่ทำครบแล้ว' : 'จำนวนตัวชี้วัด' }}</p>
-        <p class="big-number">{{ mode === 'self' ? `${doneCount} / ${rows.length}` : rows.length }}</p>
-        <UProgress v-if="mode === 'self'" :model-value="rows.length ? doneCount / rows.length * 100 : 0" size="sm" class="mt-2" />
+        <p class="muted">{{ mode === 'self' ? 'ตัวชี้วัดที่ทำครบแล้ว' : mode === 'com' ? 'ให้คะแนนแล้ว' : 'จำนวนตัวชี้วัด' }}</p>
+        <p class="big-number">{{ mode === 'self' ? `${doneCount} / ${rows.length}` : mode === 'com' ? `${rows.length - comLeft} / ${rows.length}` : rows.length }}</p>
+        <UProgress v-if="mode !== 'view'" :model-value="rows.length ? (mode === 'self' ? doneCount : rows.length - comLeft) / rows.length * 100 : 0" size="sm" class="mt-2" />
       </div>
       <div class="card p-4">
         <p class="muted">คะแนนประเมินตนเอง</p>
@@ -192,7 +210,6 @@ async function submit() {
       </div>
     </section>
 
-    <!-- ตารางตัวชี้วัด -->
     <TableCard :rows="rows" :columns="columns" :loading="loading" label="indicators"
       :empty-text="assignId ? 'ยังไม่มีตัวชี้วัดในหัวข้อนี้' : 'กรุณาเลือกรายการ'">
       <template #name="{ row }">
@@ -205,8 +222,7 @@ async function submit() {
         </div>
       </template>
       <template #steps="{ row }">
-        <!-- track 3 ขั้น: เขียว = ทำแล้ว, เทา = ยังไม่ทำ -->
-        <div class="w-max">
+        <div class="mx-auto w-max">
           <div class="flex items-start">
             <template v-for="(step, i) in indicatorSteps(row)" :key="step.label">
               <div v-if="i" class="mt-2.5 h-0.5 w-5" :class="step.done && indicatorSteps(row)[i - 1].done ? 'bg-green-600' : 'bg-gray-200'" />
@@ -222,14 +238,13 @@ async function submit() {
           </div>
         </div>
       </template>
-      <!-- คะแนน: ปุ่ม 1–4 หรือ มี/ไม่มี กดแล้วบันทึกทันที / ดูอย่างเดียวถ้าไม่ใช่คอลัมน์ของตัวเอง -->
       <template v-for="col in ['self', 'com']" :key="col" #[col]="{ row }">
         <div v-if="canScore(col)" class="w-max max-w-52 whitespace-normal">
           <div class="flex gap-1.5">
             <UTooltip v-for="opt in scoreOptions(row)" :key="opt.value" :text="opt.description || opt.label">
               <button type="button" :disabled="savingId === row.id"
                 class="h-8 rounded-full border text-sm transition disabled:opacity-50"
-                :class="[row.type === 'score' ? 'w-8' : 'px-3', scoreValue(row, col) === opt.value ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-900']"
+                :class="[row.type === 'score' ? 'w-8' : 'px-3', scoreValue(row, col) === opt.value ? 'border-primary bg-primary text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-primary']"
                 @click="quickScore(row, opt.value)">
                 {{ row.type === 'score' ? opt.value : opt.label }}
               </button>
@@ -243,34 +258,33 @@ async function submit() {
         </div>
       </template>
       <template #evidence="{ row }">
-        <a v-if="evidenceLink(row.evidence)" :href="evidenceLink(row.evidence)" target="_blank" class="text-blue-600 underline">
+        <a v-if="evidenceLink(row.evidence)" :href="evidenceLink(row.evidence)" target="_blank" class="text-primary underline">
           {{ row.evidence.file_url ? 'เปิดลิงก์' : 'เปิดไฟล์' }}
         </a>
         <span v-else class="muted">ไม่มีหลักฐาน</span>
       </template>
       <template #action="{ row }">
-        <UButton label="หลักฐาน / รายละเอียด" icon="i-lucide-paperclip" size="xs" variant="outline" class="print:hidden" @click="edit(row)" />
+        <UButton color="neutral" label="หลักฐาน / รายละเอียด" icon="i-lucide-paperclip" size="xs" variant="outline" class="print:hidden" :disabled="readonly" @click="edit(row)" />
       </template>
     </TableCard>
 
-    <!-- กรรมการ: ความคิดเห็นสรุป + ลายเซ็น + ยืนยันส่ง / admin: ดูอย่างเดียว -->
     <section v-if="mode !== 'self'" class="card space-y-4 p-4">
       <h2 class="subtitle">ความคิดเห็นสรุปและลงนาม</h2>
       <UFormField label="ความคิดเห็นสรุปโดยภาพรวม">
-        <UTextarea v-model="review.comment" :rows="3" maxlength="255" :disabled="mode === 'view' || locked" />
+        <UTextarea v-model="review.comment" :rows="3" maxlength="255" :disabled="mode === 'view' || readonly" />
       </UFormField>
       <UFormField label="ลงนาม (พิมพ์ชื่อ-นามสกุล)">
-        <UInput v-if="mode === 'com' && !locked" v-model="review.sign_file" maxlength="100" placeholder="เช่น สมชาย ใจดี" class="print:hidden" />
+        <UInput v-if="mode === 'com' && !readonly" v-model="review.sign_file" maxlength="100" placeholder="เช่น สมชาย ใจดี" class="print:hidden" />
         <p class="signature mt-2">{{ review.sign_file ? `( ${review.sign_file} )` : 'ยังไม่ได้ลงนาม' }}</p>
       </UFormField>
-      <div v-if="mode === 'com' && !locked" class="flex gap-2 print:hidden">
-        <UButton label="บันทึกร่าง" variant="outline" @click="saveReview" />
+      <div v-if="mode === 'com' && !readonly" class="flex flex-wrap items-center gap-2 print:hidden">
+        <UButton color="neutral" label="บันทึกร่าง" variant="outline" @click="saveReview" />
         <UButton label="ยืนยันและส่งผลการประเมิน" icon="i-lucide-send" color="primary" @click="submit" />
+        <span v-if="comLeft" class="text-xs text-amber-600">ยังไม่ได้ให้คะแนนอีก {{ comLeft }} ข้อ</span>
       </div>
       <UAlert v-if="locked" color="success" variant="soft" description="ยืนยันส่งผลการประเมินแล้ว ไม่สามารถแก้ไขได้" />
     </section>
 
-    <!-- ผู้รับการประเมิน: ความคิดเห็นของกรรมการ (เฉพาะที่ยืนยันส่งแล้ว) -->
     <section v-if="mode === 'self'" class="card space-y-3 p-4">
       <h2 class="subtitle">ความคิดเห็นจากกรรมการ</h2>
       <p v-if="!data.reviews?.length" class="muted">ยังไม่มีกรรมการยืนยันผลการประเมิน</p>
@@ -281,45 +295,46 @@ async function submit() {
       </div>
     </section>
 
-    <!-- ฟอร์มรายตัวชี้วัด -->
-    <FormModal v-model:open="modal.open" :title="modal.form.row?.name || 'การประเมิน'" :description="modal.form.row?.description" :error="modal.error" @submit="save">
+    <FormModal v-model:open="modal.open" :title="modal.form.row?.name || 'การประเมิน'" :description="modal.form.row?.description" :error="modal.error" submit-label="เสร็จสิ้น" cancel-label="ปิด" @submit="save">
       <template v-if="modal.form.row">
         <template v-if="mode === 'self'">
-          <!-- 1. หลักฐาน -->
           <section class="space-y-2 sm:col-span-2">
             <h3 class="subtitle">1. หลักฐาน</h3>
             <template v-if="modal.form.row.type_file === 'url'">
               <p class="muted">วางลิงก์ที่กรรมการเปิดดูได้ เช่น Google Drive</p>
-              <UInput v-model="modal.form.file_url" icon="i-lucide-link" placeholder="https://" class="w-full" />
+              <div class="flex gap-2">
+                <UInput v-model="modal.form.file_url" icon="i-lucide-link" placeholder="https://" class="flex-1" @keydown.enter.prevent="modal.form.file_url && saveEvidence(modal.form.file_url)" />
+                <UButton color="neutral" label="บันทึกลิงก์" variant="outline" :loading="uploading"
+                  :disabled="!modal.form.file_url?.trim() || modal.form.file_url === modal.form.row.evidence?.file_url" @click="saveEvidence(modal.form.file_url)" />
+              </div>
               <div v-if="modal.form.row.evidence" class="flex gap-3 text-xs">
-                <a :href="evidenceLink(modal.form.row.evidence)" target="_blank" class="text-blue-600 underline">เปิดลิงก์ที่บันทึกไว้</a>
+                <a :href="evidenceLink(modal.form.row.evidence)" target="_blank" class="text-primary underline">เปิดลิงก์ที่บันทึกไว้</a>
                 <button type="button" class="text-red-600 hover:underline" @click="removeEvidence">ลบลิงก์</button>
               </div>
             </template>
             <template v-else>
-              <p class="muted">ไฟล์ PDF หรือรูปภาพ 1 ไฟล์ (เลือกใหม่จะแทนที่ไฟล์เดิม)</p>
-              <input ref="fileInput" type="file" accept=".pdf,image/*" class="hidden" @change="modal.form.file = $event.target.files[0] || null">
-              <div v-if="modal.form.file || modal.form.row.evidence" class="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
-                <UIcon :name="modal.form.file ? 'i-lucide-file-up' : 'i-lucide-file-check'" class="size-6 shrink-0" :class="modal.form.file ? 'text-blue-600' : 'text-green-600'" />
+              <p class="muted">ไฟล์ PDF หรือรูปภาพ 1 ไฟล์ เลือกแล้วอัปโหลดทันที (เลือกใหม่จะแทนที่ไฟล์เดิม)</p>
+              <input ref="fileInput" type="file" accept=".pdf,image/*" class="hidden" @change="$event.target.files[0] && saveEvidence($event.target.files[0])">
+              <div v-if="modal.form.row.evidence" class="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
+                <UIcon name="i-lucide-file-check" class="size-6 shrink-0 text-green-600" />
                 <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm">{{ modal.form.file?.name || modal.form.row.evidence.file_path }}</p>
-                  <p class="muted">{{ modal.form.file ? 'ไฟล์ใหม่ จะอัปโหลดเมื่อกดบันทึก' : 'อัปโหลดแล้ว' }}</p>
+                  <p class="truncate text-sm">{{ modal.form.row.evidence.file_path }}</p>
+                  <p class="muted">{{ uploading ? 'กำลังอัปโหลด…' : 'อัปโหลดแล้ว' }}</p>
                 </div>
-                <UButton v-if="!modal.form.file" icon="i-lucide-eye" label="เปิด" size="xs" variant="ghost" :to="evidenceLink(modal.form.row.evidence)" target="_blank" />
-                <UButton icon="i-lucide-repeat" label="เปลี่ยน" size="xs" variant="outline" @click="fileInput.click()" />
-                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" aria-label="ลบ" @click="modal.form.file ? clearFile() : removeEvidence()" />
+                <UButton color="neutral" icon="i-lucide-eye" label="เปิด" size="xs" variant="ghost" :to="evidenceLink(modal.form.row.evidence)" target="_blank" />
+                <UButton color="neutral" icon="i-lucide-repeat" label="เปลี่ยน" size="xs" variant="outline" :loading="uploading" @click="fileInput.click()" />
+                <UButton icon="i-lucide-trash-2" size="xs" color="error" variant="ghost" aria-label="ลบ" @click="removeEvidence" />
               </div>
-              <button v-else type="button" class="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed border-gray-200 p-5 text-sm text-gray-500 transition hover:border-gray-400 hover:bg-gray-50" @click="fileInput.click()">
-                <UIcon name="i-lucide-upload" class="size-6" />
-                <span>คลิกเพื่อเลือกไฟล์</span>
+              <button v-else type="button" :disabled="uploading" class="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed border-gray-200 p-5 text-sm text-gray-500 transition hover:border-gray-400 hover:bg-gray-50 disabled:opacity-50" @click="fileInput.click()">
+                <UIcon :name="uploading ? 'i-lucide-loader-circle' : 'i-lucide-upload'" class="size-6" :class="{ 'animate-spin': uploading }" />
+                <span>{{ uploading ? 'กำลังอัปโหลด…' : 'คลิกเพื่อเลือกไฟล์' }}</span>
               </button>
             </template>
           </section>
 
-          <!-- 2. รายละเอียด -->
           <section class="space-y-2 sm:col-span-2">
             <h3 class="subtitle">2. รายละเอียดประกอบ</h3>
-            <p class="muted">อธิบายสิ่งที่ทำ เพิ่มได้หลายข้อ (พิมพ์แล้วกด Enter หรือปุ่ม "เพิ่ม")</p>
+            <p class="muted">อธิบายสิ่งที่ทำ เพิ่มได้หลายข้อ พิมพ์แล้วกด Enter หรือปุ่ม "เพิ่ม" จะบันทึกทันที</p>
             <ol v-if="modal.form.row.details?.length" class="divide-y divide-gray-100 rounded-lg border border-gray-200">
               <li v-for="(d, i) in modal.form.row.details" :key="d.id" class="group flex items-start gap-2 px-3 py-2 text-sm">
                 <span class="w-5 shrink-0 text-gray-400">{{ i + 1 }}.</span>
@@ -329,7 +344,7 @@ async function submit() {
             </ol>
             <div class="flex gap-2">
               <UInput v-model="modal.form.newDetail" placeholder="พิมพ์รายละเอียด…" class="flex-1" @keydown.enter.prevent="addDetail" />
-              <UButton label="เพิ่ม" icon="i-lucide-plus" variant="outline" :disabled="!modal.form.newDetail?.trim()" @click="addDetail" />
+              <UButton color="neutral" label="เพิ่ม" icon="i-lucide-plus" variant="outline" :disabled="!modal.form.newDetail?.trim()" @click="addDetail" />
             </div>
           </section>
         </template>

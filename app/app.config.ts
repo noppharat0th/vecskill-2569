@@ -1,14 +1,15 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'blue'
+      primary: 'orange',
+      neutral: 'zinc'
     },
-    // ให้ input/select/textarea เต็มความกว้างของ UFormField
-    input: { slots: { root: 'w-full' } },
-    select: { slots: { base: 'w-full' } },
-    textarea: { slots: { root: 'w-full' } },
+    input: { slots: { root: 'w-full' }, defaultVariants: { size: 'sm' } },
+    select: { slots: { base: 'w-full' }, defaultVariants: { size: 'sm' } },
+    textarea: { slots: { root: 'w-full' }, defaultVariants: { size: 'sm' } },
     button: {
-      defaultVariants: { color: 'neutral' }
+      slots: { base: 'font-normal' },
+      defaultVariants: { color: 'primary', size: 'sm' }
     }
   }
 })

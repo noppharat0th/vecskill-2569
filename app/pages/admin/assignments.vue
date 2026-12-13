@@ -18,7 +18,7 @@ const userOptions = role => users.rows.filter(u => u.role === role).map(u => ({ 
 const positionOptions = ['ประธาน', 'กรรมการร่วม', 'กรรมการ', 'เลขานุการ']
 
 const columns = [
-  { key: 'evaluation_title', label: 'หัวข้อการประเมิน' },
+  { key: 'evaluation_title', label: 'หัวข้อการประเมิน', wrap: true },
   { key: 'evaluator', label: 'กรรมการผู้ประเมิน', value: r => personName(r, 'evaluator') },
   { key: 'evaluatee', label: 'ผู้รับการประเมิน', value: r => personName(r, 'evaluatee') },
   { key: 'position', label: 'บทบาท' },
@@ -71,11 +71,11 @@ async function remove(row) {
     <TableCard :rows="assignments.rows" :columns="columns" :loading="assignments.loading">
       <template #filters>
         <USelect v-model="evalFilter" :items="evaluationOptions" placeholder="ทุกหัวข้อการประเมิน" size="sm" class="w-56" />
-        <UButton v-if="evalFilter" icon="i-lucide-x" size="xs" variant="ghost" @click="evalFilter = undefined" />
+        <UButton color="neutral" v-if="evalFilter" icon="i-lucide-x" size="xs" variant="ghost" @click="evalFilter = undefined" />
       </template>
       <template #com_status="{ row, value }"><span :class="statusBadge(row.com_status)">{{ value }}</span></template>
       <template #action="{ row }">
-        <UDropdownMenu :items="rowMenu({ edit: () => edit(row), remove: () => remove(row) })"><UButton icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
+        <UDropdownMenu :items="rowMenu({ edit: () => edit(row), remove: () => remove(row) })"><UButton color="neutral" icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
       </template>
     </TableCard>
 

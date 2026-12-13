@@ -39,7 +39,7 @@ const filteredRows = computed(() => {
       <table class="w-full text-sm">
         <thead class="bg-gray-50">
           <tr>
-            <th v-for="col in columns" :key="col.key" class="th">{{ col.label }}</th>
+            <th v-for="col in columns" :key="col.key" class="th" :class="{ 'text-center': col.center }">{{ col.label }}</th>
           </tr>
         </thead>
 
@@ -54,7 +54,7 @@ const filteredRows = computed(() => {
 
           <template v-else>
             <tr v-for="row in filteredRows" :key="row.id" class="border-t border-gray-100 hover:bg-gray-50">
-              <td v-for="col in columns" :key="col.key" class="td">
+              <td v-for="col in columns" :key="col.key" class="td" :class="{ 'text-center': col.center, 'min-w-48 whitespace-normal': col.wrap }">
                 <slot :name="col.key" :row="row" :value="cell(row, col)">
                   {{ cell(row, col) ?? '—' }}
                 </slot>
