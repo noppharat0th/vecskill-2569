@@ -1,112 +1,106 @@
 <script setup>
+import { ask } from '~/utils/api'
+import { rowMenu } from '~/utils/helpers'
 definePageMeta({ layout: 'dashboard' })
 
-const evalId = ref('')
-const evaluations = useList(evaluationApi.list)
-const indicators = useList(() => indicatorApi.list(evalId.value))
-
-const evaluationOptions = computed(() => evaluations.rows.map(e => ({ label: e.title, value: String(e.id) })))
+const evaluations = ref([])
+const evalId = ref()
+const indicators = ref([])
+const open = ref(false)
+const form = ref({})
 
 onMounted(async () => {
-  await evaluations.load()
-  evalId.value = evaluationOptions.value[0]?.value || ''
+  evaluations.value = await api('GET', '/evaluations')
+  if (evaluations.value.length) evalId.value = evaluations.value[0].id
 })
 
-watch(evalId, indicators.load)
+async function load() {
+  indicators.value = await api('GET', '/evaluations/' + evalId.value + '/indicators')
+}
+watch(evalId, load)
+
+const evalOptions = computed(() => evaluations.value.map(e => ({ label: e.title, value: e.id })))
+const types = [
+  { label: 'สเกลคะแนน 1–4', value: 'score' },
+  { label: 'มี / ไม่มี', value: 'boolean' },
+]
+const fileTypes = [
+  { label: 'แนบไฟล์ (PDF/รูปภาพ)', value: 'file' },
+  { label: 'ลิงก์ URL', value: 'url' },
+]
+const levels = [
+  '1 = ปฏิบัติได้ต่ำกว่าระดับที่คาดหวังมาก',
+  '2 = ปฏิบัติได้ต่ำกว่าระดับที่คาดหวัง',
+  '3 = ปฏิบัติได้ตามระดับที่คาดหวัง',
+  '4 = ปฏิบัติได้สูงกว่าระดับที่คาดหวัง',
+]
 
 const columns = [
   { key: 'name', label: 'ตัวชี้วัด', wrap: true },
   { key: 'description', label: 'รายละเอียด', wrap: true },
   { key: 'weight', label: 'น้ำหนัก' },
   { key: 'type', label: 'รูปแบบการประเมิน' },
-  { key: 'type_file', label: 'หลักฐาน' },
+  { key: 'type_file', label: 'หลักฐาน', value: r => r.type_file === 'file' ? 'แนบไฟล์ (PDF/รูปภาพ)' : 'ลิงก์ URL' },
   { key: 'action', label: '' },
 ]
-const typeOptions = [{ label: 'สเกลคะแนน 1–4', value: 'score' }, { label: 'มี / ไม่มี', value: 'boolean' }]
-const evidenceOptions = [{ label: 'แนบไฟล์ (PDF/รูปภาพ)', value: 'file' }, { label: 'ลิงก์ URL', value: 'url' }]
 
-const defaultLevels = () => [
-  { level: 1, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวังมาก' },
-  { level: 2, description: 'ปฏิบัติได้ต่ำกว่าระดับที่คาดหวัง' },
-  { level: 3, description: 'ปฏิบัติได้ตามระดับที่คาดหวัง' },
-  { level: 4, description: 'ปฏิบัติได้สูงกว่าระดับที่คาดหวัง' },
-]
-const levels = ref([])
+function add() {
+  form.value = { eval_id: evalId.value, weight: 1, type: 'score', type_file: 'file' }
+  open.value = true
+}
 
-const modal = useFormModal(() => ({ eval_id: evalId.value, name: '', description: '', weight: 1, type: 'score', type_file: 'file' }))
-const { confirm, alert } = useDialog()
-
-async function open(row) {
-  modal.show(row)
-  levels.value = defaultLevels()
-  if (row?.type !== 'score') return
-  try {
-    levels.value = await indicatorApi.levels(row.id)
-  } catch (e) {
-    modal.error = 'โหลดระดับคะแนนไม่สำเร็จ: ' + errMsg(e)
-  }
+function edit(row) {
+  form.value = { ...row }
+  open.value = true
 }
 
 async function save() {
-  const f = modal.form
-  try {
-    if (modal.isEdit) await indicatorApi.update(f.id, f)
-    else await indicatorApi.create({ ...f, levels: levels.value })
-    alert(`${modal.isEdit ? 'แก้ไข' : 'เพิ่ม'} "${f.name}" แล้ว`, { title: modal.isEdit ? 'แก้ไขตัวชี้วัดแล้ว' : 'เพิ่มตัวชี้วัดแล้ว', type: 'success' })
-    modal.close()
-    indicators.load()
-  } catch (e) {
-    modal.error = errMsg(e)
-  }
+  if (form.value.id) await api('PUT', '/indicators/' + form.value.id, form.value)
+  else await api('POST', '/indicators', form.value)
+  open.value = false
+  notify('บันทึกแล้ว')
+  load()
 }
 
 async function remove(row) {
-  if (!await confirm(`"${row.name}" จะถูกลบถาวร`, { title: 'ลบตัวชี้วัด?', type: 'error', okLabel: 'ลบ' })) return
-  try {
-    await indicatorApi.remove(row.id)
-    alert(`ลบ "${row.name}" แล้ว`, { title: 'ลบตัวชี้วัดแล้ว', type: 'success' })
-    indicators.load()
-  } catch (e) {
-    alert(errMsg(e), { title: 'ลบไม่สำเร็จ', type: 'error' })
-  }
+  if (!await ask()) return
+  await api('DELETE', '/indicators/' + row.id)
+  notify('ลบแล้ว')
+  load()
 }
 </script>
 
 <template>
   <PageShell title="ตัวชี้วัด">
     <template #actions>
-      <UButton label="เพิ่มตัวชี้วัด" icon="i-lucide-plus" :disabled="!evalId" @click="open()" />
+      <UButton label="เพิ่มตัวชี้วัด" icon="i-lucide-plus" :disabled="!evalId" @click="add" />
     </template>
-
-    <UAlert v-if="evaluations.error || indicators.error" color="error" variant="soft" :description="evaluations.error || indicators.error" />
 
     <div class="card p-4">
       <UFormField label="หัวข้อการประเมิน">
-        <USelect v-model="evalId" :items="evaluationOptions" placeholder="กรุณาเพิ่มหัวข้อการประเมินก่อน" />
+        <USelect v-model="evalId" :items="evalOptions" placeholder="กรุณาเพิ่มหัวข้อการประเมินก่อน" />
       </UFormField>
     </div>
 
-    <TableCard :rows="indicators.rows" :columns="columns" :loading="indicators.loading">
-      <template #type="{ value }">
-        <span :class="value === 'score' ? 'badge-orange' : 'badge-gray'">{{ value === 'score' ? 'สเกลคะแนน 1–4' : 'มี / ไม่มี' }}</span>
+    <TableCard :rows="indicators" :columns="columns">
+      <template #type="{ row }">
+        <span :class="row.type === 'score' ? 'badge-orange' : 'badge-gray'">{{ row.type === 'score' ? 'สเกลคะแนน 1–4' : 'มี / ไม่มี' }}</span>
       </template>
-      <template #type_file="{ value }">{{ value === 'file' ? 'แนบไฟล์ (PDF/รูปภาพ)' : 'ลิงก์ URL' }}</template>
       <template #action="{ row }">
-        <UDropdownMenu :items="rowMenu({ edit: () => open(row), remove: () => remove(row) })"><UButton color="neutral" icon="i-lucide-ellipsis" variant="ghost" /></UDropdownMenu>
+        <UDropdownMenu :items="rowMenu(() => edit(row), () => remove(row))">
+          <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" />
+        </UDropdownMenu>
       </template>
     </TableCard>
 
-    <FormModal v-model:open="modal.open" :title="modal.isEdit ? 'แก้ไขตัวชี้วัด' : 'เพิ่มตัวชี้วัด'" :error="modal.error" @submit="save">
-      <UFormField label="ชื่อตัวชี้วัด" class="sm:col-span-2"><UInput v-model="modal.form.name" required /></UFormField>
-      <UFormField label="รายละเอียด" class="sm:col-span-2"><UTextarea v-model="modal.form.description" required /></UFormField>
-      <UFormField label="น้ำหนัก"><UInput v-model.number="modal.form.weight" type="number" min="1" required /></UFormField>
-      <UFormField label="หลักฐาน"><USelect v-model="modal.form.type_file" :items="evidenceOptions" /></UFormField>
-      <UFormField label="รูปแบบการประเมิน" class="sm:col-span-2"><USelect v-model="modal.form.type" :items="typeOptions" :disabled="modal.isEdit" /></UFormField>
-
-      <div v-if="modal.form.type === 'score'">
-        <template v-for="item in levels" :key="item.level">
-            <p class="text-xs">{{ item.description }}</p>
-        </template>
+    <FormModal v-model:open="open" :title="form.id ? 'แก้ไขตัวชี้วัด' : 'เพิ่มตัวชี้วัด'" @submit="save">
+      <UFormField label="ชื่อตัวชี้วัด" class="sm:col-span-2"><UInput v-model="form.name" required /></UFormField>
+      <UFormField label="รายละเอียด" class="sm:col-span-2"><UTextarea v-model="form.description" required /></UFormField>
+      <UFormField label="น้ำหนัก"><UInput v-model="form.weight" type="number" min="1" required /></UFormField>
+      <UFormField label="หลักฐาน"><USelect v-model="form.type_file" :items="fileTypes" /></UFormField>
+      <UFormField label="รูปแบบการประเมิน" class="sm:col-span-2"><USelect v-model="form.type" :items="types" :disabled="!!form.id" /></UFormField>
+      <div v-if="form.type === 'score'" class="space-y-1 sm:col-span-2">
+        <p v-for="l in levels" :key="l" class="text-xs">{{ l }}</p>
       </div>
     </FormModal>
   </PageShell>

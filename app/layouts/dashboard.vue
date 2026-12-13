@@ -1,30 +1,25 @@
-<script setup lang="ts">
-const expanded = useState<boolean>('dashboard-sidebar-expanded', () => true)
+<script setup>
+const expanded = useState('sidebar', () => true)
 const { user, logout, fetchMe } = useAuth()
-const { alert } = useDialog()
 
-const roleLabel = roleText
-const displayName = computed(() => fullName(user.value?.fname, user.value?.lname, user.value?.username))
-const initials = computed(() => ((user.value?.fname?.[0] ?? '') + (user.value?.lname?.[0] ?? '')).toUpperCase() || '?')
+const displayName = computed(() => user.value ? user.value.fname + ' ' + user.value.lname : '')
+const initials = computed(() => user.value ? user.value.fname[0] + user.value.lname[0] : '?')
 
-const profile = reactive({ open: false, error: '', form: { fname: '', lname: '', username: '' } })
+const profile = reactive({ open: false, form: {} })
+
 function openProfile() {
-  const { fname = '', lname = '', username = '' } = user.value ?? {}
-  Object.assign(profile, { open: true, error: '', form: { fname, lname, username } })
-}
-async function saveProfile() {
-  profile.error = ''
-  try {
-    await userApi.update(user.value!.id, profile.form)
-    await fetchMe()
-    profile.open = false
-    alert('บันทึกข้อมูลส่วนตัวแล้ว', { title: 'บันทึกแล้ว', type: 'success' })
-  } catch (e) {
-    profile.error = errMsg(e)
-  }
+  profile.form = { fname: user.value.fname, lname: user.value.lname, username: user.value.username }
+  profile.open = true
 }
 
-const menus: Record<string, { label: string, icon: string, to: string }[]> = {
+async function saveProfile() {
+  await api('PUT', '/users/' + user.value.id, profile.form)
+  await fetchMe()
+  profile.open = false
+  notify('บันทึกแล้ว')
+}
+
+const menus = {
   admin: [
     { label: 'ภาพรวม', icon: 'i-lucide-home', to: '/admin' },
     { label: 'ผู้ใช้งาน', icon: 'i-lucide-users-round', to: '/admin/users' },
@@ -36,11 +31,6 @@ const menus: Record<string, { label: string, icon: string, to: string }[]> = {
   evaluator: [{ label: 'รายชื่อที่ต้องประเมิน', icon: 'i-lucide-clipboard-check', to: '/evaluator' }],
   evaluatee: [{ label: 'การประเมินของฉัน', icon: 'i-lucide-clipboard-check', to: '/evaluatee' }],
 }
-const sections = computed(() => {
-  const items = menus[user.value?.role ?? '']
-  if (!items) return []
-  return [{ title: 'เมนู', items }]
-})
 </script>
 
 <template>
@@ -74,7 +64,7 @@ const sections = computed(() => {
     <div class="my-4 border-t border-gray-100" />
 
     <nav class="flex-1 space-y-6 overflow-y-auto overflow-x-hidden">
-      <section v-for="section in sections" :key="section.title">
+      <section v-for="section in [{ title: 'เมนู', items: menus[user?.role] || [] }]" :key="section.title">
         <p v-if="expanded" class="mb-2 px-2 text-[10px] text-gray-600">
           {{ section.title }}
         </p>
@@ -106,7 +96,7 @@ const sections = computed(() => {
           <button type="button" class="-m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left hover:bg-gray-50" @click="openProfile">
             <span class="min-w-0 flex-1">
               <span class="block truncate text-xs font-medium text-gray-800">{{ displayName }}</span>
-              <span class="block truncate text-[11px] text-gray-500">{{ roleLabel[user?.role] }}</span>
+              <span class="block truncate text-[11px] text-gray-500">{{ roleText[user?.role] }}</span>
             </span>
           </button>
         </UTooltip>
@@ -139,7 +129,7 @@ const sections = computed(() => {
       <slot />
     </div>
 
-    <FormModal v-model:open="profile.open" title="ข้อมูลส่วนตัว" description="แก้ไขข้อมูลส่วนตัวเบื้องต้น" :error="profile.error" @submit="saveProfile">
+    <FormModal v-model:open="profile.open" title="ข้อมูลส่วนตัว" description="แก้ไขข้อมูลส่วนตัวเบื้องต้น" @submit="saveProfile">
       <UFormField label="ชื่อ"><UInput v-model="profile.form.fname" required class="w-full" /></UFormField>
       <UFormField label="นามสกุล"><UInput v-model="profile.form.lname" required class="w-full" /></UFormField>
       <UFormField label="ชื่อผู้ใช้" class="sm:col-span-2"><UInput v-model="profile.form.username" required class="w-full" /></UFormField>

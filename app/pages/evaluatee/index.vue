@@ -1,42 +1,44 @@
 <script setup>
 definePageMeta({ layout: 'dashboard' })
 
-const assignments = useList(() => assignmentApi.list())
-const evalId = ref('')
-
-const evaluationOptions = computed(() => {
-  const topics = new Map(assignments.rows.map(a => [String(a.eval_id), a.evaluation_title]))
-  return [...topics].map(([value, label]) => ({ value, label }))
-})
-const mine = computed(() => assignments.rows.filter(a => String(a.eval_id) === evalId.value))
-const assignId = computed(() => mine.value[0]?.id ?? '')
-const current = computed(() => mine.value[0])
+const assignments = ref([])
+const evalId = ref()
 
 onMounted(async () => {
-  await assignments.load()
-  evalId.value ||= evaluationOptions.value[0]?.value || ''
+  assignments.value = await api('GET', '/assignments')
+  if (assignments.value.length) evalId.value = assignments.value[0].eval_id
 })
 
-const exportPdf = () => window.print()
+const evalOptions = computed(() => {
+  const list = []
+  for (const a of assignments.value) {
+    if (!list.some(x => x.value === a.eval_id)) list.push({ label: a.evaluation_title, value: a.eval_id })
+  }
+  return list
+})
+const mine = computed(() => assignments.value.filter(a => a.eval_id === evalId.value))
+
+function print() {
+  window.print()
+}
 </script>
 
 <template>
-  <PageShell title="การประเมินของฉัน" :description="current ? `${dateLabel(current.start_date)} – ${dateLabel(current.end_date)}` : ''">
+  <PageShell title="การประเมินของฉัน" :description="mine.length ? dateText(mine[0].start_date) + ' – ' + dateText(mine[0].end_date) : ''">
     <template #actions>
-      <USelect v-model="evalId" :items="evaluationOptions" placeholder="ยังไม่มีหัวข้อการประเมิน" class="w-72 print:hidden" />
-      <UButton label="ส่งออก PDF" icon="i-lucide-file-down" class="print:hidden" @click="exportPdf" />
+      <USelect v-model="evalId" :items="evalOptions" placeholder="ยังไม่มีหัวข้อการประเมิน" class="w-72 print:hidden" />
+      <UButton label="ส่งออก PDF" icon="i-lucide-file-down" class="print:hidden" @click="print" />
     </template>
 
-    <UAlert v-if="assignments.error" color="error" variant="soft" :description="assignments.error" />
-    <UAlert v-else-if="!assignments.loading && !assignments.rows.length" color="neutral" variant="soft" description="ยังไม่มีการประเมินสำหรับคุณ" />
+    <UAlert v-if="!assignments.length" color="neutral" variant="soft" description="ยังไม่มีการประเมินสำหรับคุณ" />
 
     <div v-if="mine.length" class="card flex flex-wrap gap-4 p-4 text-sm">
       <span v-for="a in mine" :key="a.id">
         {{ personName(a, 'evaluator') }} <span class="muted">({{ a.position }})</span>
-        <span class="ml-1" :class="statusBadge(a.com_status)">{{ comStatusLabel(a.com_status) }}</span>
+        <span class="ml-1" :class="statusClass(a.com_status)">{{ statusText(a.com_status) }}</span>
       </span>
     </div>
 
-    <AssessmentBoard :assign-id="assignId" mode="self" :start="current?.start_date" :end="current?.end_date" @changed="assignments.load" />
+    <AssessmentBoard v-if="mine.length" :assign-id="mine[0].id" mode="self" :start="mine[0].start_date" :end="mine[0].end_date" />
   </PageShell>
 </template>

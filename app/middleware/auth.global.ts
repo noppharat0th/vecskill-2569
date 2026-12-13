@@ -9,13 +9,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
       return navigateTo('/')
     }
   }
-  if (!user.value?.role) return navigateTo('/')
 
   if (user.value.is_reset === 1) {
-    return to.path === '/change-password' ? undefined : navigateTo('/change-password')
+    if (to.path !== '/change-password') return navigateTo('/change-password')
+    return
   }
 
   const home = homePath(user.value.role)
-  const section = '/' + to.path.split('/')[1]
-  if (['/admin', '/evaluator', '/evaluatee'].includes(section) && section !== home) return navigateTo(home)
+  if (to.path !== '/change-password' && !to.path.startsWith(home)) return navigateTo(home)
 })

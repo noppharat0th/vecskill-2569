@@ -88,6 +88,9 @@ h1, h2, h3 { font-weight: 600; }
     .info-box dt { @apply font-medium text-gray-500; }
     .info-box dd { @apply text-gray-900; }
 
+    .score-btn { @apply h-8 min-w-8 rounded-full border border-gray-300 bg-white px-2 text-sm text-gray-700 transition hover:border-primary; }
+    .score-btn.active { @apply border-primary bg-primary text-white; }
+
     .signature { @apply text-base italic text-gray-800; }
 
     .th { @apply h-10 whitespace-nowrap px-4 text-left text-xs text-gray-500; }

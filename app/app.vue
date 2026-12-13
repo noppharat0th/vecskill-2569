@@ -1,17 +1,5 @@
 <script setup>
-const { dialog, close } = useDialog()
-
-const styles = {
-  info: { icon: 'i-lucide-info', circle: 'bg-orange-50 text-orange-600', button: 'neutral' },
-  success: { icon: 'i-lucide-circle-check', circle: 'bg-emerald-50 text-emerald-600', button: 'neutral' },
-  warning: { icon: 'i-lucide-triangle-alert', circle: 'bg-amber-50 text-amber-600', button: 'neutral' },
-  error: { icon: 'i-lucide-circle-x', circle: 'bg-red-50 text-red-600', button: 'error' },
-}
-const style = computed(() => styles[dialog.value.type] ?? styles.info)
-
-function onOpenChange(open) {
-  if (!open) close(false)
-}
+import { confirmBox, answer } from '~/utils/api'
 </script>
 
 <template>
@@ -20,18 +8,16 @@ function onOpenChange(open) {
       <NuxtPage />
     </NuxtLayout>
 
-    <UModal :open="dialog.open" :ui="{ content: 'max-w-sm' }" @update:open="onOpenChange">
+    <UModal :open="confirmBox.open" :ui="{ overlay: 'z-60', content: 'max-w-sm z-60' }" @update:open="answer(false)">
       <template #content>
         <div class="p-6 text-center">
-          <span class="mx-auto flex size-12 items-center justify-center rounded-full" :class="style.circle">
-            <UIcon :name="style.icon" class="size-6" />
+          <span class="mx-auto flex size-12 items-center justify-center rounded-full bg-orange-50 text-orange-600">
+            <UIcon name="i-lucide-triangle-alert" class="size-6" />
           </span>
-          <h2 class="title mt-4">{{ dialog.title }}</h2>
-          <p class="mt-1 text-sm text-gray-500">{{ dialog.message }}</p>
-  
+          <h2 class="title mt-4">{{ confirmBox.text }}</h2>
           <div class="mt-6 flex gap-2">
-            <UButton color="neutral" :label="dialog.cancelLabel" variant="outline" block @click="close(false)" />
-            <UButton :label="dialog.okLabel" :color="style.button" block @click="close(true)" />
+            <UButton label="ยกเลิก" color="neutral" variant="outline" block @click="answer(false)" />
+            <UButton label="ยืนยัน" block @click="answer(true)" />
           </div>
         </div>
       </template>
