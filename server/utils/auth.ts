@@ -19,10 +19,10 @@ export function reqAuth(e: H3Event): AuthPayload {
 }
 
 // Check Roles
-// export function reqRole(event: H3Event, allowedRoles: AuthPayload['role'][]): AuthPayload {
-//   const user = reqAuth(event)
-//   if (!allowedRoles.includes(user.role)) {
-//     throwError(403, 'ไม่มีสิทธิ์เข้าถึง')
-//   }
-//   return user
-// }
+export function reqRole(event: H3Event, allowedRoles: AuthPayload['role'][]): AuthPayload {
+  const user = reqAuth(event)
+  if (!allowedRoles.includes(user.role)) {
+    throwError(403, 'ไม่มีสิทธิ์เข้าถึง')
+  }
+  return user
+}
