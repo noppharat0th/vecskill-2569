@@ -1,8 +1,10 @@
 import type { EvaluationRow, IndicatorRow, LevelRow } from '~~/server/types/db'
+import { reqRole } from '~~/server/utils/auth'
 import { exist, reqFields, sendRes, throwError } from '~~/server/utils/functions'
 import { db } from '~~/server/utils/db'
 
 export default defineEventHandler(async (e) => {
+    reqRole(e, ['admin'])
     const { eval_id, name, description, weight, type, type_file, levels } = await readBody(e)
 
     reqFields([eval_id, name, description, weight, type, type_file])

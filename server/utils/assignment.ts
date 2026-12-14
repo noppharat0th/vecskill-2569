@@ -31,11 +31,8 @@ export async function isSubmitted(assign_id: number | string) {
 // ต้องอยู่ในช่วงวันที่เปิดประเมิน (5.1.2)
 export async function ensureOpen(eval_id: number | string) {
     const ev = await exist<EvaluationRow>('evaluations', { id: eval_id } as any)
-    const today = ymd(new Date())
-    const start = ymd(new Date(ev.start_date))
-    const end = ymd(new Date(ev.end_date))
+    const fmt = (d: string | Date) => new Date(d).toLocaleDateString('en-CA')
+    const [today, start, end] = [fmt(new Date()), fmt(ev.start_date), fmt(ev.end_date)]
     if (today < start || today > end) throwError(403, `อยู่นอกช่วงเวลาการประเมิน (${start} ถึง ${end})`)
 }
-
-// วันที่แบบ YYYY-MM-DD ตามเวลาเครื่อง (กันวันเลื่อนจาก timezone)
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    
