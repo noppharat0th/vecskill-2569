@@ -64,7 +64,7 @@ async function remove(row) {
 
     <TableCard :rows="users" :columns="columns">
       <template #role="{ row, value }">
-        <span :class="row.role === 'evaluator' ? 'badge-orange' : 'badge-gray'">{{ value }}</span>
+        <span :class="row.role === 'evaluator' ? 'badge-primary' : 'badge-gray'">{{ value }}</span>
       </template>
       <template #action="{ row }">
         <UDropdownMenu :items="rowMenu(() => edit(row), () => remove(row), () => resetPassword(row))">

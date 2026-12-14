@@ -11,7 +11,7 @@ import { confirmBox, answer } from '~/utils/api'
     <UModal :open="confirmBox.open" :ui="{ overlay: 'z-60', content: 'max-w-sm z-60' }" @update:open="answer(false)">
       <template #content>
         <div class="p-6 text-center">
-          <span class="mx-auto flex size-12 items-center justify-center rounded-full bg-orange-50 text-orange-600">
+          <span class="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <UIcon name="i-lucide-triangle-alert" class="size-6" />
           </span>
           <h2 class="title mt-4">{{ confirmBox.text }}</h2>

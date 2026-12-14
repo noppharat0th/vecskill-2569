@@ -84,7 +84,7 @@ async function remove(row) {
 
     <TableCard :rows="indicators" :columns="columns">
       <template #type="{ row }">
-        <span :class="row.type === 'score' ? 'badge-orange' : 'badge-gray'">{{ row.type === 'score' ? 'สเกลคะแนน 1–4' : 'มี / ไม่มี' }}</span>
+        <span :class="row.type === 'score' ? 'badge-primary' : 'badge-gray'">{{ row.type === 'score' ? 'สเกลคะแนน 1–4' : 'มี / ไม่มี' }}</span>
       </template>
       <template #action="{ row }">
         <UDropdownMenu :items="rowMenu(() => edit(row), () => remove(row))">

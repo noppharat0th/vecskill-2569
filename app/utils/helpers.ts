@@ -45,7 +45,7 @@ export function statusText(s) {
 
 export function statusClass(s) {
   if (s === 'completed') return 'badge-green'
-  if (s === 'in_progress') return 'badge-orange'
+  if (s === 'in_progress') return 'badge-primary'
   return 'badge-gray'
 }
 

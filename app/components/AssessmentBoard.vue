@@ -159,7 +159,7 @@ async function removeDetail(detail) {
       <div class="card p-4">
         <p class="muted">
           คะแนนจากกรรมการ
-          <span v-if="mode !== 'self'" :class="data.submitted ? 'badge-green' : 'badge-orange'">{{ data.submitted ? 'ยืนยันผลแล้ว' : 'บันทึกร่าง' }}</span>
+          <span v-if="mode !== 'self'" :class="data.submitted ? 'badge-green' : 'badge-primary'">{{ data.submitted ? 'ยืนยันผลแล้ว' : 'บันทึกร่าง' }}</span>
         </p>
         <p class="big-number">{{ totalPercent(rows, 'com') }}%</p>
       </div>

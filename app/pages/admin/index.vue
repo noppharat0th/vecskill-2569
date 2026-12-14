@@ -18,7 +18,7 @@ const stats = computed(() => [
   { label: 'หัวข้อการประเมิน', icon: 'i-lucide-clipboard-check', value: evaluations.value.length },
 ])
 
-const barColor = { completed: 'bg-emerald-500', in_progress: 'bg-orange-500', null: 'bg-gray-300' }
+const barColor = { completed: 'bg-emerald-500', in_progress: 'bg-primary', null: 'bg-gray-300' }
 
 function countBy(key, status, label) {
   const count = assignments.value.filter(a => (a[key] || null) === status).length
