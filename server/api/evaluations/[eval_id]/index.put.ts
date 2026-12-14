@@ -1,8 +1,10 @@
-import { sendRes } from '~~/server/utils/functions'
+import { reqRole } from '~~/server/utils/auth'
+import { sendRes, throwError } from '~~/server/utils/functions'
 import { db } from '~~/server/utils/db'
 import { EvaluationRow } from '~~/server/types/db'
 
 export default defineEventHandler(async (e) => {
+    reqRole(e, ['admin'])
     const id = e.context.params?.eval_id
     const { title, start_date, end_date } = await readBody(e)
 

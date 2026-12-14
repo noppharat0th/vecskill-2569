@@ -1,9 +1,10 @@
 import type { UserRow } from '~~/server/types/db'
-import { reqAuth } from '~~/server/utils/auth'
+import { reqRole } from '~~/server/utils/auth'
 import { db } from '~~/server/utils/db'
 import { sendRes, throwError } from '~~/server/utils/functions'
 
 export default defineEventHandler(async (e) => {
+    reqRole(e, ['admin'])
     const { id, username, newPassword } = await readBody(e)
 
     if (!id && !username) {

@@ -9,12 +9,12 @@ export interface UserRow extends User {
   password: string
 }
 
-export interface IndicatorRow extends Indicator {}
+export interface IndicatorRow extends Indicator { }
 
-export interface EvaluationRow extends Evaluation {}
+export interface EvaluationRow extends Evaluation { }
 
-export interface LevelRow extends Level {}
+export interface LevelRow extends Level { }
 
-export interface AssignmentRow extends Assignment {}
+export interface AssignmentRow extends Assignment { }
 
-export interface AssessmentRow extends Assessment {}
+export interface AssessmentRow extends Assessment { }
