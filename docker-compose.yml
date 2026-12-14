@@ -1,8 +1,6 @@
 services:
   mariadb:
     image: mariadb:11
-    restart: unless-stopped
-    environment:
       - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
       - MYSQL_DATABASE=${DB_NAME}
       - MYSQL_USER=${DB_USER}
@@ -15,12 +13,11 @@ services:
 
   phpmyadmin:
     image: phpmyadmin:latest
-    restart: unless-stopped
     environment:
       - PMA_HOST=mariadb
     ports:
       - "8080:80"
-    depends_on:อ
+    depends_on:
       - mariadb
 
 volumes:

@@ -5,14 +5,14 @@ info:
 
 http:
   method: POST
-  url: "{{BaseUrl}}/api/assignments/create-assignment"
+  url: "{{BaseUrl}}/api/assignments"
   body:
     type: json
-    data: |-
+    data: |
       {
         "eval_id": 2,
         "evaluator_id": 4,
-        "evaluatee_id": 8,
+        "evaluatee_id": 7,
         "position": "ประธาน"
       }
   auth: inherit

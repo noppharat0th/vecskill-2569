@@ -5,7 +5,7 @@ info:
 
 http:
   method: DELETE
-  url: "{{BaseUrl}}/api/evaluations/delete-evaluation/3"
+  url: "{{BaseUrl}}/api/evaluations/3"
   body:
     type: json
     data: |-

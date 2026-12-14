@@ -1,121 +1,67 @@
 <script setup>
-import { useEvaluation } from '~/composables/service/evaluations'
-
+import { ask } from '~/utils/api'
+import { rowMenu } from '~/utils/helpers'
 definePageMeta({ layout: 'dashboard' })
-useHead({ title: 'Evaluations · PersonSystem' })
 
-const { evaluations, form, loading, saving, error, loadEvaluations, saveEvaluation } = useEvaluation()
+const evaluations = ref([])
+const open = ref(false)
+const form = ref({})
 
-const modalOpen = ref(false)
-const mode = ref('create')
-
-function dateLabel(value) {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric',
-  }).format(date)
+async function load() {
+  evaluations.value = await api('GET', '/evaluations')
 }
-
-function dateInput(value) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value.slice(0, 10)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
-}
+onMounted(load)
 
 const columns = [
-  { key: 'title', label: 'Evaluation topic' },
-  { key: 'period', label: 'Assessment period', value: row => `${dateLabel(row.start_date)} – ${dateLabel(row.end_date)}` },
-  { key: 'action', label: 'Actions' },
+  { key: 'title', label: 'หัวข้อการประเมิน', wrap: true },
+  { key: 'period', label: 'ช่วงเวลาการประเมิน', value: r => dateText(r.start_date) + ' – ' + dateText(r.end_date) },
+  { key: 'action', label: '' },
 ]
-const { search, filteredRows } = useTableData(evaluations, { columns, searchKeys: ['title', 'start_date', 'end_date'] })
 
-function openModal(row) {
-  mode.value = row ? 'edit' : 'create'
-  form.value = row
-    ? { id: row.id, title: row.title, start_date: dateInput(row.start_date), end_date: dateInput(row.end_date) }
-    : { id: null, title: '', start_date: '', end_date: '' }
-  error.value = ''
-  modalOpen.value = true
+function add() {
+  form.value = {}
+  open.value = true
 }
 
-function actionItems(row) {
-  return [{ label: 'Edit evaluation', icon: 'i-lucide-pencil', onSelect: () => openModal(row) }]
+function edit(row) {
+  form.value = { id: row.id, title: row.title, start_date: dateInput(row.start_date), end_date: dateInput(row.end_date) }
+  open.value = true
 }
 
-async function submitEvaluation() {
-  if (await saveEvaluation(mode.value)) modalOpen.value = false
+async function save() {
+  if (form.value.id) await api('PUT', '/evaluations/' + form.value.id, form.value)
+  else await api('POST', '/evaluations', form.value)
+  open.value = false
+  notify('บันทึกแล้ว')
+  load()
 }
 
-onMounted(loadEvaluations)
+async function remove(row) {
+  if (!await ask()) return
+  await api('DELETE', '/evaluations/' + row.id)
+  notify('ลบแล้ว')
+  load()
+}
 </script>
 
 <template>
-  <main class="min-w-0 flex-1 px-5 py-5 sm:px-7">
-    <div class="w-full space-y-4">
-      <PageHeader section="Workspace" title="Evaluations"
-        description="Create and manage assessment topics and periods.">
-        <template #actions>
-          <UButton label="Create evaluation" icon="i-lucide-plus" color="neutral" @click="openModal()" />
-          <UButton label="Refresh" icon="i-lucide-refresh-cw" color="neutral" variant="outline"
-            :loading="loading" @click="loadEvaluations" />
-        </template>
-      </PageHeader>
+  <PageShell title="หัวข้อการประเมิน">
+    <template #actions>
+      <UButton label="เพิ่มหัวข้อการประเมิน" icon="i-lucide-plus" @click="add" />
+    </template>
 
-      <UAlert v-if="error && !modalOpen" color="error" variant="soft"
-        title="Could not load evaluations" :description="error" />
-
-      <section class="overflow-hidden rounded-lg border border-gray-200 bg-white">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-3 py-2">
-          <BaseInput v-model="search" icon="i-lucide-search" placeholder="Search evaluations…"
-            aria-label="Search evaluations" width="search" />
-          <span class="px-1 text-xs text-gray-500">{{ filteredRows.length }} evaluations</span>
-        </div>
-
-        <Table :rows="filteredRows" :columns="columns" :loading="loading"
-          :empty-text="error ? 'Unable to load evaluations.' : 'No evaluations found.'">
-          <template #action="{ row }">
-            <div>
-              <UDropdownMenu :items="actionItems(row)">
-                <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" aria-label="Evaluation actions" />
-              </UDropdownMenu>
-            </div>
-          </template>
-        </Table>
-      </section>
-    </div>
-
-    <UModal v-model:open="modalOpen">
-      <template #content>
-        <div class="space-y-5 p-5 sm:p-6">
-          <header class="space-y-1">
-            <h2 class="text-lg font-semibold text-gray-900">{{ mode === 'edit' ? 'Edit evaluation' : 'Create evaluation' }}</h2>
-            <p class="text-sm text-gray-500">Choose a topic and assessment period.</p>
-          </header>
-          <UAlert v-if="error" color="error" variant="soft" :description="error" />
-          <form class="space-y-4" @submit.prevent="submitEvaluation">
-            <label class="block space-y-1.5">
-              <span class="text-sm font-medium text-gray-700">Evaluation topic</span>
-              <UInput v-model="form.title" placeholder="e.g. Professional skills assessment" required class="w-full" />
-            </label>
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="block space-y-1.5">
-                <span class="text-sm font-medium text-gray-700">Start date</span>
-                <UInput v-model="form.start_date" type="date" required class="w-full" />
-              </label>
-              <label class="block space-y-1.5">
-                <span class="text-sm font-medium text-gray-700">End date</span>
-                <UInput v-model="form.end_date" type="date" required class="w-full" />
-              </label>
-            </div>
-            <footer class="flex justify-end gap-2 border-t border-gray-100 pt-4">
-              <UButton label="Cancel" color="neutral" variant="ghost" type="button"
-                :disabled="saving" @click="modalOpen = false" />
-              <UButton :label="mode === 'edit' ? 'Save changes' : 'Create evaluation'" color="neutral"
-                type="submit" :loading="saving" />
-            </footer>
-          </form>
-        </div>
+    <TableCard :rows="evaluations" :columns="columns">
+      <template #action="{ row }">
+        <UDropdownMenu :items="rowMenu(() => edit(row), () => remove(row))">
+          <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" />
+        </UDropdownMenu>
       </template>
-    </UModal>
-  </main>
+    </TableCard>
+
+    <FormModal v-model:open="open" :title="form.id ? 'แก้ไขหัวข้อการประเมิน' : 'เพิ่มหัวข้อการประเมิน'" @submit="save">
+      <UFormField label="หัวข้อการประเมิน" class="sm:col-span-2"><UInput v-model="form.title" required /></UFormField>
+      <UFormField label="วันเริ่มต้น"><UInput v-model="form.start_date" type="date" required /></UFormField>
+      <UFormField label="วันสิ้นสุด"><UInput v-model="form.end_date" type="date" :min="form.start_date" required /></UFormField>
+    </FormModal>
+  </PageShell>
 </template>

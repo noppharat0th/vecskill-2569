@@ -5,7 +5,7 @@ info:
 
 http:
   method: PUT
-  url: "{{BaseUrl}}/api/assignments/edit-assignment/3"
+  url: "{{BaseUrl}}/api/assignments/3"
   body:
     type: json
     data: |-
