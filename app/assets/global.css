@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+:root,
+.light {
+    --ui-bg: oklch(100% 0 0);
+    --ui-bg-elevated: oklch(98% 0 0);
+    --ui-bg-accented: oklch(95% 0.002 264);
+    --ui-bg-inverted: oklch(20% 0 0);
+
+    --ui-text: oklch(15% 0 0);
+    --ui-text-muted: oklch(50% 0 0);
+    --ui-text-dimmed: oklch(65% 0 0);
+    --ui-text-highlighted: oklch(10% 0 0);
+    --ui-text-inverted: oklch(98% 0 0);
+
+    --ui-border: oklch(90% 0.002 264);
+    --ui-border-accented: oklch(85% 0.004 264);
+    --ui-border-inverted: oklch(20% 0 0);
+
+    color-scheme: light;
+
+    --ui-primary: var(--ui-color-primary-600);
+}
+
+@media print {
+    body:has([role=dialog]) #__nuxt { display: none; }
+    body { overflow: visible !important; }
+    [role=dialog] { position: static !important; --tw-translate-x: 0 !important; --tw-translate-y: 0 !important; transform: none !important; overflow: visible !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; box-shadow: none !important; border: 0 !important; }
+    [role=dialog] * { overflow: visible !important; max-height: none !important; }
+}
+
+@font-face {
+    font-family: 'Kanit';
+    src: url('/fonts/kanit-thai-400-normal.woff2') format('woff2');
+    font-weight: 100 500;
+    font-display: swap;
+    unicode-range: U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC;
+}
+
+@font-face {
+    font-family: 'Kanit';
+    src: url('/fonts/kanit-latin-400-normal.woff2') format('woff2');
+    font-weight: 100 500;
+    font-display: swap;
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: 'Kanit';
+    src: url('/fonts/kanit-thai-600-normal.woff2') format('woff2');
+    font-weight: 600 900;
+    font-display: swap;
+    unicode-range: U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC;
+}
+
+@font-face {
+    font-family: 'Kanit';
+    src: url('/fonts/kanit-latin-600-normal.woff2') format('woff2');
+    font-weight: 600 900;
+    font-display: swap;
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root {
+    --font-sans: 'Kanit', 'Tahoma', sans-serif;
+}
+
+html,
+body {
+    font-family: var(--font-sans);
+}
+
+h1, h2, h3 { font-weight: 600; }
+
+@layer components {
+    .card { @apply rounded-xl border border-gray-200 bg-white; }
+
+    .title { @apply text-lg font-semibold text-gray-900; }
+    .subtitle { @apply text-sm font-semibold text-gray-900; }
+    .muted { @apply text-xs text-gray-500; }
+    .big-number { @apply mt-2 text-2xl text-gray-900; }
+    .badge-gray { @apply inline-flex rounded-full px-2 py-0.5 text-xs bg-gray-100 text-gray-600; }
+    .badge-primary { @apply inline-flex rounded-full px-2 py-0.5 text-xs bg-primary/10 text-primary; }
+    .badge-green { @apply inline-flex rounded-full px-2 py-0.5 text-xs bg-emerald-50 text-emerald-700; }
+
+    .info-box { @apply grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 rounded-lg bg-gray-50 p-4 text-sm; }
+    .info-box dt { @apply font-medium text-gray-500; }
+    .info-box dd { @apply text-gray-900; }
+
+    .score-btn { @apply h-8 min-w-8 rounded-full border border-gray-300 bg-white px-2 text-sm text-gray-700 transition hover:border-primary; }
+    .score-btn.active { @apply border-primary bg-primary text-white; }
+
+    .signature { @apply text-base italic text-gray-800; }
+
+    .th { @apply h-10 whitespace-nowrap px-4 text-left text-xs text-gray-500; }
+    .td { @apply whitespace-nowrap px-4 py-3 align-middle text-gray-700; }
+
+    .auth-page { @apply relative flex min-h-screen items-center justify-center bg-[#f5f6f8] px-4 py-10 text-gray-900; }
+    .auth-gradient {
+        background-image:
+            radial-gradient(ellipse at bottom left, rgba(147, 197, 253, 0.45), transparent 38%),
+            radial-gradient(ellipse at top right, rgba(195, 211, 255, 0.45), transparent 35%);
+    }
+    .auth-box { @apply relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-7 shadow-xl shadow-gray-900/5 sm:p-9; }
+}
