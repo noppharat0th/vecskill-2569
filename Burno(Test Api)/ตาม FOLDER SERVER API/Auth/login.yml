@@ -15,7 +15,7 @@ http:
       // }
 
       {
-        "username": "evaluator",
+        "username": "admin",
         "password": "1234"
       }
 

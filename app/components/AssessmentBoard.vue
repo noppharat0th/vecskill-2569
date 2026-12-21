@@ -11,6 +11,8 @@ const emit = defineEmits(['changed'])
 
 const data = ref({ indicators: [], reviews: [] })
 const review = ref({ comment: '', sign_file: '' })
+const signatureFile = ref(null)
+const signatureInput = ref(null)
 
 async function load() {
   data.value = await api('GET', '/assignments/' + props.assignId + '/assessments')
@@ -72,16 +74,32 @@ async function giveScore(row, value) {
 }
 
 async function saveReview() {
-  await api('PUT', '/assignments/' + props.assignId + '/review', review.value)
+  await api('PUT', '/assignments/' + props.assignId + '/review', reviewFormData())
+  signatureFile.value = null
+  if (signatureInput.value) signatureInput.value.value = ''
+  await load()
   notify('บันทึกร่างแล้ว')
   emit('changed')
+}
+
+function reviewFormData() {
+  const form = new FormData()
+  form.append('comment', review.value.comment)
+  if (signatureFile.value) form.append('file', signatureFile.value)
+  return form
+}
+
+function selectSignature(event) {
+  signatureFile.value = event.target.files?.[0] || null
 }
 
 async function submit() {
   if (comDone.value < rows.value.length) return notify('ให้คะแนนให้ครบก่อนส่งผล', 'error')
   if (!await ask('ยืนยันส่งผลการประเมินหรือไม่?')) return
-  await api('PUT', '/assignments/' + props.assignId + '/review', review.value)
-  await api('POST', '/assignments/' + props.assignId + '/submit')
+  await api('PUT', '/assignments/' + props.assignId + '/review', reviewFormData())
+  signatureFile.value = null
+  if (signatureInput.value) signatureInput.value.value = ''
+  await api('POST', '/assessments/' + props.assignId + '/submit')
   notify('ส่งผลการประเมินแล้ว')
   await load()
   emit('changed')
@@ -222,9 +240,11 @@ async function removeDetail(detail) {
       <UFormField label="ความคิดเห็นสรุปโดยภาพรวม">
         <UTextarea v-model="review.comment" :rows="3" maxlength="255" :disabled="mode === 'view' || readonly" />
       </UFormField>
-      <UFormField label="ลงนาม (พิมพ์ชื่อ-นามสกุล)">
-        <UInput v-if="mode === 'com' && !readonly" v-model="review.sign_file" maxlength="100" placeholder="เช่น สมชาย ใจดี" class="print:hidden" />
-        <p class="signature mt-2">{{ review.sign_file ? '( ' + review.sign_file + ' )' : 'ยังไม่ได้ลงนาม' }}</p>
+      <UFormField label="ลงนาม (อัปโหลดไฟล์ภาพ)">
+        <input v-if="mode === 'com' && !readonly" ref="signatureInput" type="file" accept="image/*" class="print:hidden" @change="selectSignature" />
+        <img v-if="review.sign_file?.startsWith('/uploads/')" :src="review.sign_file" alt="ลายเซ็น" class="mt-2 max-h-24 max-w-xs object-contain" />
+        <p v-else-if="review.sign_file" class="signature mt-2">{{ review.sign_file }}</p>
+        <p v-else class="muted mt-2">ยังไม่ได้ลงนาม</p>
       </UFormField>
       <div v-if="mode === 'com' && !readonly" class="flex flex-wrap items-center gap-2 print:hidden">
         <UButton label="บันทึกร่าง" color="neutral" variant="outline" @click="saveReview" />
@@ -240,7 +260,8 @@ async function removeDetail(detail) {
       <div v-for="r in data.reviews" :key="r.assign_id" class="rounded-lg border border-gray-100 p-3">
         <p class="text-sm font-medium">{{ r.fname }} {{ r.lname }} <span class="muted">· {{ r.position }}</span></p>
         <p class="mt-1 text-sm text-gray-700">{{ r.comment }}</p>
-        <p v-if="r.sign_file" class="signature mt-2">( {{ r.sign_file }} )</p>
+        <img v-if="r.sign_file?.startsWith('/uploads/')" :src="r.sign_file" alt="ลายเซ็น" class="mt-2 max-h-24 max-w-xs object-contain" />
+        <p v-else-if="r.sign_file" class="signature mt-2">{{ r.sign_file }}</p>
       </div>
     </section>
 

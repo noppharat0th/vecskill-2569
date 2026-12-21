@@ -27,6 +27,7 @@ const menus = {
     { label: 'ตัวชี้วัด', icon: 'i-lucide-chart-no-axes-column-increasing', to: '/admin/indicators' },
     { label: 'มอบหมายกรรมการ', icon: 'i-lucide-list-checks', to: '/admin/assignments' },
     { label: 'รายงาน', icon: 'i-lucide-file-chart-column', to: '/admin/reports' },
+    { label: 'สำรองข้อมูล', icon: 'i-lucide-database-backup', to: '/admin/backup' },
   ],
   evaluator: [{ label: 'รายชื่อที่ต้องประเมิน', icon: 'i-lucide-clipboard-check', to: '/evaluator' }],
   evaluatee: [{ label: 'การประเมินของฉัน', icon: 'i-lucide-clipboard-check', to: '/evaluatee' }],
