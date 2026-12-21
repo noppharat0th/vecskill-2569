@@ -28,7 +28,7 @@ export default defineEventHandler(async (e) => {
     // คืนค่ารหัสผ่านเป็นค่าเริ่มต้น และตั้งค่า is_reset = 1 เพื่อบังคับเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก (ตามข้อ 5.2.1)
     await db<UserRow>('users').where({ id: targetUser.id }).update({
         password: resetPassword,
-        is_reset: 1,
+        // is_reset: 1,
     })
 
     return sendRes(`รีเซ็ตรหัสผ่านของ ${targetUser.username} สำเร็จ`)

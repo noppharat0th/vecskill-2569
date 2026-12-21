@@ -10,7 +10,7 @@ http:
     type: json
     data: |-
       {
-        "eval_id": 2,
+        "eval_id": 1,
         "name": "การแต่งกายถูกระเบียบ",
         "description": "นักเรียนแต่งกายถูกต้องตามระเบียบ",
         "weight": 10,

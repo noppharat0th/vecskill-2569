@@ -94,9 +94,9 @@ async function remove(row) {
     </TableCard>
 
     <FormModal v-model:open="open" :title="form.id ? 'แก้ไขตัวชี้วัด' : 'เพิ่มตัวชี้วัด'" @submit="save">
-      <UFormField label="ชื่อตัวชี้วัด" class="sm:col-span-2"><UInput v-model="form.name" required /></UFormField>
-      <UFormField label="รายละเอียด" class="sm:col-span-2"><UTextarea v-model="form.description" required /></UFormField>
-      <UFormField label="น้ำหนัก"><UInput v-model="form.weight" type="number" min="1" required /></UFormField>
+      <UFormField label="ชื่อตัวชี้วัด" class="sm:col-span-2"><UInput v-model="form.name" /></UFormField>
+      <UFormField label="รายละเอียด" class="sm:col-span-2"><UTextarea v-model="form.description" /></UFormField>
+      <UFormField label="น้ำหนัก"><UInput v-model="form.weight" type="number" min="1" /></UFormField>
       <UFormField label="หลักฐาน"><USelect v-model="form.type_file" :items="fileTypes" /></UFormField>
       <UFormField label="รูปแบบการประเมิน" class="sm:col-span-2"><USelect v-model="form.type" :items="types" :disabled="!!form.id" /></UFormField>
       <div v-if="form.type === 'score'" class="space-y-1 sm:col-span-2">
