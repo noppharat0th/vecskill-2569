@@ -19,8 +19,6 @@ export function reqFields(values: unknown[]) {
     throwError(400, 'โปรดกรอกข้อมูลให้ครบ!!')
   }
 
-  if(values.length > 5)
-      throwError(400 , 'ข้อความยาวเกินไป') 
 }
 
 // exist

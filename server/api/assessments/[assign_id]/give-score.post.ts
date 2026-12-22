@@ -10,6 +10,8 @@ export default defineEventHandler(async (e) => {
 
     const assign = await exist<AssignmentRow>('assignments', { id: assign_id })
 
+    await ensureOpen(assign.eval_id)
+
     let role: 'committee' | 'self'
     if (assign.evaluatee_id === uid) role = 'self'
     else if (assign.evaluator_id === uid) role = 'committee'

@@ -18,3 +18,5 @@ export interface LevelRow extends Level { }
 export interface AssignmentRow extends Assignment { }
 
 export interface AssessmentRow extends Assessment { }
+
+export type Total = { count: number, weight: number }
